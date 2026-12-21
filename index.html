@@ -141,7 +141,7 @@
     </div>
 
     <!-- ЭКРАН 4: РЕШЕНИЕ ТЕСТА -->
-    <div id="quiz" class="hidden">
+    <div id="quiz" class="hidden"><button class="back-link" onclick="quitQuiz()">← Завершить и выйти в меню</button>
         <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--hint); margin-bottom: 6px;">
             <span id="title">Задание №1</span>
             <span id="cnt">1 / 10</span>
@@ -157,6 +157,10 @@
         <div style="font-size: 48px; margin-bottom: 16px;">🎉</div>
         <h1>Блок завершен!</h1>
         <p class="sub" id="score-txt" style="font-size: 18px; color: var(--text); margin-top: 12px;"></p>
+                <button class="main-btn" style="margin-top: 32px;" onclick="backToTopics()">📚 К списку заданий (1–26)</button>
+        <button class="sec-btn" onclick="openStatsScreen()">📊 Статистика и друзья</button>
+    </div>
+
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
@@ -504,6 +508,11 @@ function backToTopics() {
 document.getElementById('res').classList.add('hidden');
 document.getElementById('menu').classList.remove('hidden');
 }
+function quitQuiz() {
+    document.getElementById('quiz').classList.add('hidden');
+    document.getElementById('menu').classList.remove('hidden');
+}
+
     </script>
 </body>
 </html>
