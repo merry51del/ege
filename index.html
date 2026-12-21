@@ -63,20 +63,27 @@
         <p class="sub" id="score-txt" style="font-size: 18px; color: var(--text); margin-top: 12px;"></p>
         <button class="main-btn" style="margin-top: 32px;" onclick="showMenu()">📚 Вернуться к выбору заданий</button>
     </div>
-
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
 
         let BANK = {}, qs = [], idx = 0, score = 0, done = false;
 
-        fetch('tasks.json').then(r => r.json()).then(d => {
-            BANK = d;
-            let total = Object.values(BANK).reduce((s, a) => s + a.length, 0);
-            document.getElementById('stats').innerText = `В базе доступно задач: ${total}. Выбери номер:`;
-            document.getElementById('load').classList.add('hidden');
-            document.getElementById('menu').classList.remove('hidden');
-        }).catch(() => { document.getElementById('load').innerHTML = "<p>❌ Ошибка загрузки tasks.json.</p>"; });
+        fetch('tasks.json?v=' + Date.now())
+            .then(r => {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(d => {
+                BANK = d;
+                let total = Object.values(BANK).reduce((s, a) => s + a.length, 0);
+                document.getElementById('stats').innerText = `В базе доступно задач: ${total}. Выбери номер:`;
+                document.getElementById('load').classList.add('hidden');
+                document.getElementById('menu').classList.remove('hidden');
+            })
+            .catch(err => {
+                document.getElementById('load').innerHTML = `<p>❌ Ошибка загрузки tasks.json (${err.message}). Проверьте, что файл лежит в репозитории.</p>`;
+            });
 
         const grid = document.getElementById('grid');
         for (let i = 1; i <= 26; i++) {
@@ -192,22 +199,24 @@
 
         function showExp(t) {
             const e = document.getElementById('exp');
-e.innerText = t; e.classList.remove('hidden');
-document.getElementById('next').classList.remove('hidden');
-}
-function nextQ() {
-idx++;
-if (idx < qs.length) render();
-else {
-document.getElementById('quiz').classList.add('hidden');
-document.getElementById('res').classList.remove('hidden');
-document.getElementById('score-txt').innerText = Твой результат: ${score} из ${qs.length};
-}
-}
-function showMenu() {
-document.getElementById('res').classList.add('hidden');
-document.getElementById('menu').classList.remove('hidden');
-}
+            e.innerText = t; e.classList.remove('hidden');
+            document.getElementById('next').classList.remove('hidden');
+        }
+
+        function nextQ() {
+            idx++;
+            if (idx < qs.length) render();
+            else {
+                document.getElementById('quiz').classList.add('hidden');
+                document.getElementById('res').classList.remove('hidden');
+                document.getElementById('score-txt').innerText = `Твой результат: ${score} из ${qs.length}`;
+            }
+        }
+
+        function showMenu() {
+            document.getElementById('res').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+        }
     </script>
 </body>
 </html>
