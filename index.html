@@ -346,7 +346,7 @@
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
             }
             saveStats(isRight);
-            showExp(q.exp);
+            showExp(isRight, q.ans, q.exp);
         }
 
         function checkText(q) {
@@ -364,20 +364,39 @@
             if (isRight) {
                 score++; inp.classList.add('correct');
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-                showExp(`✅ Верно!\n\n💡 ${q.exp}`);
             } else {
                 inp.classList.add('wrong');
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-                showExp(`❌ Ошибка! Правильный ответ: ${cleanAns}\n\n📖 ${q.exp}`);
             }
             saveStats(isRight);
+            showExp(isRight, cleanAns, q.exp);
         }
 
-        function showExp(t) {
+        function showExp(isRight, correctAns, explanationText) {
             const e = document.getElementById('exp');
-            e.innerText = t; e.classList.remove('hidden');
+            e.innerHTML = '';
+            e.style.borderLeftColor = isRight ? '#34c759' : '#ff3b30';
+
+            const statusLine = document.createElement('div');
+            statusLine.style.fontWeight = '700';
+            statusLine.style.fontSize = '15px';
+            statusLine.style.marginBottom = '6px';
+            statusLine.style.color = isRight ? '#34c759' : '#ff3b30';
+            statusLine.innerText = isRight ? '✅ Верно!' : '❌ Ошибка!';
+
+            const ansLine = document.createElement('div');
+            ansLine.style.marginBottom = '8px';
+            ansLine.innerHTML = `<b>Правильный ответ:</b> ${correctAns}`;
+
+            const expLine = document.createElement('div');
+            expLine.style.color = 'var(--text)';
+            expLine.innerHTML = `💡 <b>Пояснение:</b> ${explanationText || 'Сверьтесь с правилом по данной теме.'}`;
+
+            e.append(statusLine, ansLine, expLine);
+            e.classList.remove('hidden');
             document.getElementById('next').classList.remove('hidden');
         }
+
 
         function nextQ() {
             idx++;
