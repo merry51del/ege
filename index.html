@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Тренажер ЕГЭ: Русский язык</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: var(--tg-theme-bg-color, #ffffff);
+            --text-color: var(--tg-theme-text-color, #222222);
+            --hint-color: var(--tg-theme-hint-color, #888888);
+            --btn-color: var(--tg-theme-button-color, #3390ec);
+            --btn-text: var(--tg-theme-button-text-color, #ffffff);
+            --secondary-bg: var(--tg-theme-secondary-bg-color, #f4f4f5);
+        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; display: flex; flex-direction: column; min-height: 100vh; }
+        h1 { font-size: 20px; margin: 0 0 8px 0; }
+        p.subtitle { color: var(--hint-color); font-size: 14px; margin: 0 0 16px 0; }
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+        .topic-btn { background: var(--secondary-bg); color: var(--text-color); border: none; border-radius: 12px; padding: 14px 0; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .topic-btn:active { transform: scale(0.95); }
+        .main-btn { background: var(--btn-color); color: var(--btn-text); border: none; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 600; width: 100%; cursor: pointer; margin-top: auto; }
+        .hidden { display: none !important; }
+        .progress-bar { width: 100%; height: 6px; background: var(--secondary-bg); border-radius: 3px; margin-bottom: 16px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--btn-color); width: 0%; transition: width 0.3s ease; }
+        .card { background: var(--secondary-bg); padding: 16px; border-radius: 16px; margin-bottom: 16px; font-size: 15px; line-height: 1.4; white-space: pre-line; }
+        .option-btn { display: block; width: 100%; text-align: left; background: var(--secondary-bg); color: var(--text-color); border: 2px solid transparent; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; font-size: 15px; cursor: pointer; }
+        .option-btn.correct { background: rgba(52, 199, 89, 0.2); border-color: #34c759; color: #248a3d; }
+        .option-btn.wrong { background: rgba(255, 59, 48, 0.2); border-color: #ff3b30; color: #d70015; }
+        .explanation { background: var(--secondary-bg); border-left: 4px solid var(--btn-color); padding: 12px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+    <div id="loading-screen" style="text-align: center; padding-top: 50px;">
+        <p>⏳ Загрузка базы заданий ЕГЭ...</p>
+    </div>
+
+    <div id="menu-screen" class="hidden">
+        <h1>🇷🇺 ЕГЭ: Русский язык</h1>
+        <p class="subtitle" id="bank-stats">Выбери номер задания (1–26)</p>
+        <div class="grid" id="topics-grid"></div>
+        <button class="main-btn" onclick="startRandomTest()">🎲 Случайный вариант (10 задач)</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--hint-color); margin-bottom: 6px;">
+            <span id="topic-title">Задание №1</span>
+            <span id="counter-text">1 / 10</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="card" id="question-text"></div>
+        <div id="options-container"></div>
+        <div id="explanation-box" class="explanation hidden"></div>
+        <button id="next-btn" class="main-btn hidden" onclick="nextQuestion()">Следующий вопрос →</button>
+    </div>
+
+    <div id="result-screen" class="hidden" style="text-align: center; padding-top: 40px;">
+        <div style="font-size: 48px; margin-bottom: 16px;">🎉</div>
+        <h1>Блок завершен!</h1>
+        <p class="subtitle" id="result-score" style="font-size: 18px; color: var(--text-color); margin-top: 12px;"></p>
+        <button class="main-btn" style="margin-top: 32px;" onclick="showMenu()">📚 Вернуться к выбору заданий</button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let BANK = {};
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        fetch('tasks.json')
+            .then(r => r.json())
+            .then(data => {
+                BANK = data;
+                let total = Object.values(BANK).reduce((sum, arr) => sum + arr.length, 0);
+                document.getElementById('bank-stats').innerText = `В базе доступно задач: ${total}. Выбери номер:`;
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('menu-screen').classList.remove('hidden');
+            })
+            .catch(() => {
+                document.getElementById('loading-screen').innerHTML = "<p>❌ Ошибка загрузки tasks.json.</p>";
+            });
+
+        const grid = document.getElementById('topics-grid');
+        for (let i = 1; i <= 26; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'topic-btn';
+            btn.innerText = `№ ${i}`;
+            btn.onclick = () => startTopic(i);
+            grid.appendChild(btn);
+        }
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function getQuestionsForTopic(num) {
+            let list = BANK[num] ? [...BANK[num]] : [];
+            if (list.length === 0) {
+                return [{ q: `Для задания №${num} пока нет задач.`, opts: ["Понятно"], ans: "Понятно", exp: "" }];
+            }
+            return shuffle(list).slice(0, 10);
+        }
+
+        function startTopic(num) {
+            currentQuestions = getQuestionsForTopic(num);
+            document.getElementById('topic-title').innerText = `Задание №${num}`;
+            launchQuiz();
+        }
+
+        function startRandomTest() {
+            currentQuestions = [];
+            for (let i = 1; i <= 10; i++) {
+                let randTopic = Math.floor(Math.random() * 26) + 1;
+                let list = BANK[randTopic] || [];
+                if (list.length > 0) {
+                    let q = list[Math.floor(Math.random() * list.length)];
+                    currentQuestions.push({ ...q, q: `[Задание №${randTopic}]\n` + q.q });
+                }
+            }
+            document.getElementById('topic-title').innerText = `Случайный вариант`;
+            launchQuiz();
+        }
+
+        function launchQuiz() {
+            currentIndex = 0;
+            score = 0;
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            answered = false;
+            const qObj = currentQuestions[currentIndex];
+            document.getElementById('counter-text').innerText = `${currentIndex + 1} / ${currentQuestions.length}`;
+            document.getElementById('progress-fill').style.width = `${(currentIndex / currentQuestions.length) * 100}%`;
+            document.getElementById('question-text').innerText = qObj.q;
+            document.getElementById('explanation-box').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            let shuffledOpts = shuffle([...qObj.opts]);
+            shuffledOpts.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(btn, opt, qObj);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedBtn, selectedText, qObj) {
+            if (answered) return;
+            answered = true;
+
+            document.querySelectorAll('.option-btn').forEach(b => {
+                if (b.innerText === qObj.ans) b.classList.add('correct');
+            });
+
+            if (selectedText === qObj.ans) {
+                score++;
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            } else {
+                selectedBtn.classList.add('wrong');
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+            }
+
+            const expBox = document.getElementById('explanation-box');
+            expBox.innerText = "💡 " + qObj.exp;
+            expBox.classList.remove('hidden');
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                renderQuestion();
+            } else {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+                document.getElementById('result-score').innerText = `Твой результат: ${score} из ${currentQuestions.length}`;
+            }
+        }
+
+        function showMenu() {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('menu-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
