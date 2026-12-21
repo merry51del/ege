@@ -280,33 +280,58 @@
             // Разделяем заголовок задания (жирный) и сам текст задачи (обычный)
             const qBox = document.getElementById('q-text');
             qBox.innerHTML = '';
-            
-            const colonIndex = q.q.indexOf(':');
-            const newlineIndex = q.q.indexOf('\n');
+            qBox.style.background = 'transparent';
+            qBox.style.padding = '0';
+
+            // Ищем конец инструкции (обычно заканчивается на "цифру(-ы)...", "ответы.", "слово." или перенос строки)
             let splitPos = -1;
+            const instrEndMatch = q.q.match(/(?:запятая\(-ые\)|цифру\(-ы\)|вариантов\s*ответа|одна\s*и\s*та\s*же\s*буква|пропущена\s*буква\s*[А-ЯЁ]|выделенное\s*слово|ошибку\s*в\s*образовании\s*формы\s*слова|знаки\s*препинания)[^.?!\n]*[.?!:]/i);
 
-            if (newlineIndex !== -1 && (colonIndex === -1 || newlineIndex < colonIndex)) {
-                splitPos = newlineIndex;
-            } else if (colonIndex !== -1 && colonIndex < 160) {
-                splitPos = colonIndex + 1;
+            if (instrEndMatch) {
+                splitPos = instrEndMatch.index + instrEndMatch[0].length;
+            } else if (q.q.indexOf('\n') !== -1) {
+                splitPos = q.q.indexOf('\n');
+            } else if (q.q.indexOf(':') !== -1 && q.q.indexOf(':') < 250) {
+                splitPos = q.q.indexOf(':') + 1;
             }
 
-            if (splitPos !== -1) {
-                const boldPart = document.createElement('div');
-                boldPart.style.fontWeight = '700';
-                boldPart.style.marginBottom = '10px';
-                boldPart.innerText = q.q.slice(0, splitPos).trim();
+            const titleText = splitPos !== -1 ? q.q.slice(0, splitPos).trim() : '';
+            const bodyText = splitPos !== -1 ? q.q.slice(splitPos).trim() : q.q.trim();
 
-                const bodyPart = document.createElement('div');
-                bodyPart.innerText = q.q.slice(splitPos).trim();
+            if (titleText && bodyText) {
+                // 1. Отдельная верхняя карточка: вся инструкция жирным шрифтом
+                const taskCard = document.createElement('div');
+                taskCard.style.background = 'var(--sec-bg)';
+                taskCard.style.padding = '14px 16px';
+                taskCard.style.borderRadius = '14px';
+                taskCard.style.borderLeft = '4px solid var(--btn)';
+                taskCard.style.fontWeight = '700';
+                taskCard.style.marginBottom = '12px';
+                taskCard.style.overflowWrap = 'break-word';
+                taskCard.innerText = titleText;
 
-                qBox.append(boldPart, bodyPart);
+                // 2. Отдельная нижняя карточка: сам текст задания обычным шрифтом
+                const contentCard = document.createElement('div');
+                contentCard.style.background = 'var(--sec-bg)';
+                contentCard.style.padding = '16px';
+                contentCard.style.borderRadius = '14px';
+                contentCard.style.fontWeight = '400';
+                contentCard.style.overflowWrap = 'break-word';
+                contentCard.innerText = bodyText;
+
+                qBox.append(taskCard, contentCard);
             } else {
-                qBox.style.fontWeight = '700';
-                qBox.innerText = q.q;
+                // Если текст неделимый — одна карточка
+                const singleCard = document.createElement('div');
+                singleCard.style.background = 'var(--sec-bg)';
+                singleCard.style.padding = '16px';
+                singleCard.style.borderRadius = '16px';
+                singleCard.style.fontWeight = '700';
+                singleCard.style.overflowWrap = 'break-word';
+                singleCard.innerText = bodyText;
+                qBox.append(singleCard);
             }
 
-            document.getElementById('exp').classList.add('hidden');
             document.getElementById('next').classList.add('hidden');
 
             const box = document.getElementById('opts');
