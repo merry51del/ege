@@ -82,6 +82,8 @@
         </div>
 
         <button class="sec-btn" style="margin-top: auto;" onclick="openStatsScreen()">📊 Статистика по предметам</button>
+        <button class="sec-btn" onclick="inviteFriend()">👥 Пригласить друга</button>
+
     </div>
 
     <div id="stats-screen" class="hidden">
@@ -225,6 +227,15 @@
             document.getElementById('res').classList.add('hidden');
             document.getElementById('stats-screen').classList.add('hidden');
             document.getElementById('subjects-screen').classList.remove('hidden');
+        }
+        function inviteFriend() {
+            const userId = tg.initDataUnsafe?.user?.id || 'friend';
+            const domain = 'https://t.' + 'me/';
+            const botLink = domain + 'testesterwbot?start=ref_' + userId;
+            const inviteText = 'Привет! Готовлюсь к ЕГЭ в удобном тренажере прямо в Telegram. Залетай, тут уже больше 400 реальных заданий с разборами!';
+            
+            const shareUrl = domain + 'share/url?url=' + encodeURIComponent(botLink) + '&text=' + encodeURIComponent(inviteText);
+            tg.openTelegramLink(shareUrl);
         }
 
         const grid = document.getElementById('grid');
