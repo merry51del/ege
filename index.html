@@ -277,60 +277,33 @@
             document.getElementById('cnt').innerText = `${idx + 1} / ${qs.length}`;
             document.getElementById('fill').style.width = `${(idx / qs.length) * 100}%`;
             
-            // Разделяем заголовок задания (жирный) и сам текст задачи (обычный)
-            const qBox = document.getElementById('q-text');
+                        const qBox = document.getElementById('q-text');
             qBox.innerHTML = '';
             qBox.style.background = 'transparent';
             qBox.style.padding = '0';
 
-            // Ищем конец инструкции (обычно заканчивается на "цифру(-ы)...", "ответы.", "слово." или перенос строки)
-            let splitPos = -1;
-            const instrEndMatch = q.q.match(/(?:запятая\(-ые\)|цифру\(-ы\)|вариантов\s*ответа|одна\s*и\s*та\s*же\s*буква|пропущена\s*буква\s*[А-ЯЁ]|выделенное\s*слово|ошибку\s*в\s*образовании\s*формы\s*слова|знаки\s*препинания)[^.?!\n]*[.?!:]/i);
+            const taskCard = document.createElement('div');
+            taskCard.style.background = 'var(--sec-bg)';
+            taskCard.style.padding = '14px 16px';
+            taskCard.style.borderRadius = '14px';
+            taskCard.style.borderLeft = '4px solid var(--btn)';
+            taskCard.style.fontWeight = '700';
+            taskCard.style.marginBottom = '12px';
+            taskCard.style.overflowWrap = 'break-word';
+            taskCard.innerText = q.task || 'Выполните задание:';
 
-            if (instrEndMatch) {
-                splitPos = instrEndMatch.index + instrEndMatch[0].length;
-            } else if (q.q.indexOf('\n') !== -1) {
-                splitPos = q.q.indexOf('\n');
-            } else if (q.q.indexOf(':') !== -1 && q.q.indexOf(':') < 250) {
-                splitPos = q.q.indexOf(':') + 1;
-            }
+            const contentCard = document.createElement('div');
+            contentCard.style.background = 'var(--sec-bg)';
+            contentCard.style.padding = '16px';
+            contentCard.style.borderRadius = '14px';
+            contentCard.style.fontWeight = '400';
+            contentCard.style.lineHeight = '1.5';
+            contentCard.style.overflowWrap = 'break-word';
+            contentCard.innerText = q.body || q.q;
 
-            const titleText = splitPos !== -1 ? q.q.slice(0, splitPos).trim() : '';
-            const bodyText = splitPos !== -1 ? q.q.slice(splitPos).trim() : q.q.trim();
+            qBox.append(taskCard, contentCard);
 
-            if (titleText && bodyText) {
-                // 1. Отдельная верхняя карточка: вся инструкция жирным шрифтом
-                const taskCard = document.createElement('div');
-                taskCard.style.background = 'var(--sec-bg)';
-                taskCard.style.padding = '14px 16px';
-                taskCard.style.borderRadius = '14px';
-                taskCard.style.borderLeft = '4px solid var(--btn)';
-                taskCard.style.fontWeight = '700';
-                taskCard.style.marginBottom = '12px';
-                taskCard.style.overflowWrap = 'break-word';
-                taskCard.innerText = titleText;
-
-                // 2. Отдельная нижняя карточка: сам текст задания обычным шрифтом
-                const contentCard = document.createElement('div');
-                contentCard.style.background = 'var(--sec-bg)';
-                contentCard.style.padding = '16px';
-                contentCard.style.borderRadius = '14px';
-                contentCard.style.fontWeight = '400';
-                contentCard.style.overflowWrap = 'break-word';
-                contentCard.innerText = bodyText;
-
-                qBox.append(taskCard, contentCard);
-            } else {
-                // Если текст неделимый — одна карточка
-                const singleCard = document.createElement('div');
-                singleCard.style.background = 'var(--sec-bg)';
-                singleCard.style.padding = '16px';
-                singleCard.style.borderRadius = '16px';
-                singleCard.style.fontWeight = '700';
-                singleCard.style.overflowWrap = 'break-word';
-                singleCard.innerText = bodyText;
-                qBox.append(singleCard);
-            }
+            document.getElementById('exp').classList.add('hidden');
 
             document.getElementById('next').classList.add('hidden');
 
