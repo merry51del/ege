@@ -271,12 +271,41 @@
             return q.opts.some(o => o.includes("вариант А") || o.includes("вариант 1") || o.includes("124"));
         }
 
-        function render() {
+               function render() {
             done = false;
             const q = qs[idx];
             document.getElementById('cnt').innerText = `${idx + 1} / ${qs.length}`;
             document.getElementById('fill').style.width = `${(idx / qs.length) * 100}%`;
-            document.getElementById('q-text').innerText = q.q;
+            
+            // Разделяем заголовок задания (жирный) и сам текст задачи (обычный)
+            const qBox = document.getElementById('q-text');
+            qBox.innerHTML = '';
+            
+            const colonIndex = q.q.indexOf(':');
+            const newlineIndex = q.q.indexOf('\n');
+            let splitPos = -1;
+
+            if (newlineIndex !== -1 && (colonIndex === -1 || newlineIndex < colonIndex)) {
+                splitPos = newlineIndex;
+            } else if (colonIndex !== -1 && colonIndex < 160) {
+                splitPos = colonIndex + 1;
+            }
+
+            if (splitPos !== -1) {
+                const boldPart = document.createElement('div');
+                boldPart.style.fontWeight = '700';
+                boldPart.style.marginBottom = '10px';
+                boldPart.innerText = q.q.slice(0, splitPos).trim();
+
+                const bodyPart = document.createElement('div');
+                bodyPart.innerText = q.q.slice(splitPos).trim();
+
+                qBox.append(boldPart, bodyPart);
+            } else {
+                qBox.style.fontWeight = '700';
+                qBox.innerText = q.q;
+            }
+
             document.getElementById('exp').classList.add('hidden');
             document.getElementById('next').classList.add('hidden');
 
@@ -303,6 +332,7 @@
                 });
             }
         }
+
 
         function checkBtn(btn, txt, q) {
             if (done) return; done = true;
