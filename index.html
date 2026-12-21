@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Тренажер ЕГЭ</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --bg: var(--tg-theme-bg-color, #ffffff);
@@ -17,7 +18,9 @@
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
         body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; display: flex; flex-direction: column; min-height: 100vh; }
         h1 { font-size: 22px; margin: 0 0 6px 0; }
+        h2 { font-size: 18px; margin: 18px 0 10px 0; }
         p.sub { color: var(--hint); font-size: 14px; margin: 0 0 16px 0; }
+        
         .subj-card { background: var(--sec-bg); border-radius: 16px; padding: 16px; margin-bottom: 12px; cursor: pointer; transition: transform 0.1s; }
         .subj-card:active { transform: scale(0.98); }
         .subj-card.disabled { opacity: 0.55; cursor: not-allowed; }
@@ -25,16 +28,24 @@
         .subj-title { font-size: 18px; font-weight: 700; }
         .badge { background: var(--btn); color: var(--btn-text); font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 8px; }
         .badge.soon { background: var(--hint); }
+
         .main-btn { background: var(--btn); color: var(--btn-text); border: none; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 600; width: 100%; cursor: pointer; margin-top: auto; }
         .sec-btn { background: var(--sec-bg); color: var(--text); border: none; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 600; width: 100%; cursor: pointer; margin-top: 8px; }
         .back-link { background: none; border: none; color: var(--btn); font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 12px; cursor: pointer; text-align: left; }
         .hidden { display: none !important; }
-        .stat-card { background: var(--sec-bg); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+
+        .stat-card { background: var(--sec-bg); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
         .stat-grid { display: flex; justify-content: space-between; margin: 12px 0; text-align: center; }
         .stat-val { font-size: 19px; font-weight: 700; color: var(--btn); }
         .stat-lbl { font-size: 12px; color: var(--hint); margin-top: 2px; }
         .acc-bar { width: 100%; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
         .acc-fill { height: 100%; background: #34c759; width: 0%; transition: width 0.3s ease; }
+
+        .friend-item { background: var(--sec-bg); border-radius: 14px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .friend-name { font-weight: 700; font-size: 15px; }
+        .friend-sub { font-size: 12px; color: var(--hint); margin-top: 3px; }
+        .friend-acc { font-weight: 700; font-size: 16px; color: #34c759; }
+
         .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
         .topic-btn { background: var(--sec-bg); color: var(--text); border: none; border-radius: 12px; padding: 14px 0; font-size: 16px; font-weight: 600; cursor: pointer; }
         .bar { width: 100%; height: 6px; background: var(--sec-bg); border-radius: 3px; margin-bottom: 16px; overflow: hidden; }
@@ -53,6 +64,7 @@
 <body>
     <div id="load" style="text-align: center; padding-top: 50px;"><p>⏳ Загрузка базы заданий...</p></div>
 
+    <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ -->
     <div id="subjects-screen" class="hidden">
         <h1>🎓 Подготовка к ЕГЭ</h1>
         <p class="sub">Выбери предмет для тренировки</p>
@@ -81,15 +93,15 @@
             <div style="font-size: 13px; color: var(--hint);">Задания 1–27</div>
         </div>
 
-        <button class="sec-btn" style="margin-top: auto;" onclick="openStatsScreen()">📊 Статистика по предметам</button>
+        <button class="sec-btn" style="margin-top: auto;" onclick="openStatsScreen()">📊 Статистика и друзья</button>
         <button class="sec-btn" onclick="inviteFriend()">👥 Пригласить друга</button>
-
     </div>
 
+    <!-- ЭКРАН 2: СТАТИСТИКА И ДРУЗЬЯ -->
     <div id="stats-screen" class="hidden">
         <button class="back-link" onclick="showSubjects()">← Назад в главное меню</button>
-        <h1>📊 Твоя статистика</h1>
-        <p class="sub">Результаты решения по каждому предмету</p>
+        <h1>📊 Моя статистика</h1>
+        <p class="sub">Твой прогресс по предметам</p>
 
         <div class="stat-card">
             <div style="font-size: 17px; font-weight: 700;">🇷🇺 Русский язык</div>
@@ -110,25 +122,16 @@
             <div class="acc-bar"><div class="acc-fill" id="st-rus-bar"></div></div>
         </div>
 
-        <div class="stat-card" style="opacity: 0.6;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 17px; font-weight: 700;">📐 Математика (профиль)</span>
-                <span class="badge soon">Скоро</span>
-            </div>
-            <div style="font-size: 13px; color: var(--hint); margin-top: 8px;">Статистика станет доступна после добавления задач.</div>
+        <h2>👥 Мои друзья</h2>
+        <div id="friends-list">
+            <p class="sub" style="font-size: 13px;">Загрузка списка друзей...</p>
         </div>
+        <button class="sec-btn" style="margin-bottom: 12px;" onclick="inviteFriend()">➕ Пригласить еще друга</button>
 
-        <div class="stat-card" style="opacity: 0.6;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 17px; font-weight: 700;">💻 Информатика</span>
-                <span class="badge soon">Скоро</span>
-            </div>
-            <div style="font-size: 13px; color: var(--hint); margin-top: 8px;">Статистика станет доступна после добавления задач.</div>
-        </div>
-
-        <button onclick="resetStats()" style="background: none; border: none; color: #ff3b30; font-size: 13px; margin-top: auto; padding: 12px; cursor: pointer;">🗑️ Сбросить всю статистику</button>
+        <button onclick="resetStats()" style="background: none; border: none; color: #ff3b30; font-size: 13px; margin-top: auto; padding: 12px; cursor: pointer;">🗑️ Сбросить мою статистику</button>
     </div>
 
+    <!-- ЭКРАН 3: ВЫБОР ЗАДАНИЯ -->
     <div id="menu" class="hidden">
         <button class="back-link" onclick="showSubjects()">← К выбору предмета</button>
         <h1>🇷🇺 Русский язык</h1>
@@ -137,6 +140,7 @@
         <button class="main-btn" onclick="startRandom()">🎲 Случайный вариант (10 задач)</button>
     </div>
 
+    <!-- ЭКРАН 4: РЕШЕНИЕ ТЕСТА -->
     <div id="quiz" class="hidden">
         <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--hint); margin-bottom: 6px;">
             <span id="title">Задание №1</span>
@@ -153,12 +157,19 @@
         <div style="font-size: 48px; margin-bottom: 16px;">🎉</div>
         <h1>Блок завершен!</h1>
         <p class="sub" id="score-txt" style="font-size: 18px; color: var(--text); margin-top: 12px;"></p>
-        <button class="main-btn" style="margin-top: 32px;" onclick="backToTopics()">📚 К списку заданий (1–26)</button>
-        <button class="sec-btn" onclick="openStatsScreen()">📊 Посмотреть общую статистику</button>
-    </div>
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
+
+        // Подключение к вашей облачной базе Supabase
+        const SUPABASE_URL = 'https://olakqfvyacsjnjvrhzyb.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_W5idK1mzweSyQQfnUeUqQA_wZjaPHNP';
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Данные текущего пользователя Telegram
+        const tgUser = tg.initDataUnsafe?.user;
+        const myId = tgUser?.id ? String(tgUser.id) : 'local_user';
+        const myName = tgUser?.first_name || 'Ученик';
 
         let BANK = {}, qs = [], idx = 0, score = 0, done = false;
         let currentSubj = 'rus';
@@ -167,11 +178,100 @@
             rus: { solved: 0, correct: 0 }
         };
 
-        function saveStats(isCorrect) {
+        // Инициализация пользователя и привязка друга при переходе по ссылке
+        async function initCloudSync() {
+            if (myId === 'local_user') return;
+            try {
+                // 1. Загружаем актуальную статистику пользователя из облака (если она там есть)
+                const { data: existingUser } = await sb.from('users_stats').select('*').eq('user_id', myId).single();
+                if (existingUser) {
+                    if (existingUser.rus_solved > userStats.rus.solved) {
+                        userStats.rus.solved = existingUser.rus_solved;
+                        userStats.rus.correct = existingUser.rus_correct;
+                        localStorage.setItem('ege_stats', JSON.stringify(userStats));
+                    }
+                } else {
+                    await sb.from('users_stats').upsert({
+                        user_id: myId,
+                        first_name: myName,
+                        rus_solved: userStats.rus.solved,
+                        rus_correct: userStats.rus.correct
+                    });
+                }
+
+                // 2. Проверяем, перешел ли пользователь по приглашению друга (start_param)
+                const startParam = tg.initDataUnsafe?.start_param;
+                if (startParam && startParam !== myId) {
+                    const inviterId = String(startParam).replace('ref_', '');
+                    if (inviterId !== myId) {
+                        // Связываем обоих пользователей как друзей в обе стороны
+                        await sb.from('friends').upsert([
+                            { user_id: myId, friend_id: inviterId },
+                            { user_id: inviterId, friend_id: myId }
+                        ], { onConflict: 'user_id,friend_id' });
+                    }
+                }
+            } catch (e) {
+                console.error('Ошибка синхронизации:', e);
+            }
+        }
+
+        async function saveStats(isCorrect) {
             if (!userStats[currentSubj]) userStats[currentSubj] = { solved: 0, correct: 0 };
             userStats[currentSubj].solved += 1;
             if (isCorrect) userStats[currentSubj].correct += 1;
             localStorage.setItem('ege_stats', JSON.stringify(userStats));
+
+            if (myId !== 'local_user') {
+                await sb.from('users_stats').upsert({
+                    user_id: myId,
+                    first_name: myName,
+                    rus_solved: userStats.rus.solved,
+                    rus_correct: userStats.rus.correct
+                });
+            }
+        }
+
+        async function loadFriendsList() {
+            const listBox = document.getElementById('friends-list');
+            if (myId === 'local_user') {
+                listBox.innerHTML = '<p class="sub" style="font-size: 13px;">Откройте приложение внутри Telegram, чтобы видеть друзей.</p>';
+                return;
+            }
+            listBox.innerHTML = '<p class="sub" style="font-size: 13px;">⏳ Загрузка друзей...</p>';
+
+            try {
+                const { data: links } = await sb.from('friends').select('friend_id').eq('user_id', myId);
+                if (!links || links.length === 0) {
+                    listBox.innerHTML = '<p class="sub" style="font-size: 13px;">У тебя пока нет добавленных друзей. Нажми «Пригласить друга», чтобы соревноваться вместе!</p>';
+                    return;
+                }
+
+                const friendIds = links.map(l => l.friend_id);
+                const { data: friendsData } = await sb.from('users_stats').select('*').in('user_id', friendIds);
+
+                listBox.innerHTML = '';
+                if (!friendsData || friendsData.length === 0) {
+                    listBox.innerHTML = '<p class="sub" style="font-size: 13px;">Друзья еще не начали решать задачи.</p>';
+                    return;
+                }
+
+                friendsData.forEach(f => {
+                    const acc = f.rus_solved > 0 ? Math.round((f.rus_correct / f.rus_solved) * 100) : 0;
+                    const div = document.createElement('div');
+                    div.className = 'friend-item';
+                    div.innerHTML = `
+                        <div>
+                            <div class="friend-name">👤 ${f.first_name || 'Друг'}</div>
+                            <div class="friend-sub">🇷🇺 Решено: ${f.rus_solved} | Верно: ${f.rus_correct}</div>
+                        </div>
+                        <div class="friend-acc">${acc}%</div>
+                    `;
+                    listBox.appendChild(div);
+                });
+            } catch (e) {
+                listBox.innerHTML = '<p class="sub" style="font-size: 13px;">Не удалось загрузить список друзей.</p>';
+            }
         }
 
         function renderStatsScreen() {
@@ -182,14 +282,31 @@
             document.getElementById('st-rus-correct').innerText = rus.correct;
             document.getElementById('st-rus-acc').innerText = acc + '%';
             document.getElementById('st-rus-bar').style.width = acc + '%';
+            loadFriendsList();
         }
 
-        function resetStats() {
+        async function resetStats() {
             if (confirm('Точно сбросить всю статистику решенных заданий?')) {
                 userStats = { rus: { solved: 0, correct: 0 } };
                 localStorage.setItem('ege_stats', JSON.stringify(userStats));
+                if (myId !== 'local_user') {
+                    await sb.from('users_stats').upsert({
+                        user_id: myId,
+                        first_name: myName,
+                        rus_solved: 0,
+                        rus_correct: 0
+                    });
+                }
                 renderStatsScreen();
             }
+        }
+
+        function inviteFriend() {
+            const domain = 'https://t.' + 'me/';
+            const directLink = domain + 'testesterwbot/app?startapp=' + myId;
+            const inviteText = 'Привет! Готовлюсь к ЕГЭ в удобном тренажере прямо в Telegram. Заходи по ссылке, чтобы мы могли видеть статистику друг друга!';
+            const shareUrl = domain + 'share/url?url=' + encodeURIComponent(directLink) + '&text=' + encodeURIComponent(inviteText);
+            tg.openTelegramLink(shareUrl);
         }
 
         fetch('tasks.json?v=' + Date.now())
@@ -202,6 +319,7 @@
                 let total = Object.values(BANK).reduce((s, a) => s + a.length, 0);
                 document.getElementById('rus-count-badge').innerText = `${total} задач`;
                 document.getElementById('stats').innerText = `В базе ${total} задач. Выбери номер:`;
+                initCloudSync();
                 document.getElementById('load').classList.add('hidden');
                 document.getElementById('subjects-screen').classList.remove('hidden');
             })
@@ -228,15 +346,6 @@
             document.getElementById('stats-screen').classList.add('hidden');
             document.getElementById('subjects-screen').classList.remove('hidden');
         }
-        function inviteFriend() {
-            const userId = tg.initDataUnsafe?.user?.id || 'friend';
-            const domain = 'https://t.' + 'me/';
-            const botLink = domain + 'testesterwbot?start=ref_' + userId;
-            const inviteText = 'Привет! Готовлюсь к ЕГЭ в удобном тренажере прямо в Telegram. Залетай, тут уже больше 400 реальных заданий с разборами!';
-            
-            const shareUrl = domain + 'share/url?url=' + encodeURIComponent(botLink) + '&text=' + encodeURIComponent(inviteText);
-            tg.openTelegramLink(shareUrl);
-        }
 
         const grid = document.getElementById('grid');
         for (let i = 1; i <= 26; i++) {
@@ -260,167 +369,141 @@
             for (let i = 0; i < 10; i++) {
                 let r = Math.floor(Math.random() * 26) + 1;
                 let list = BANK[r] || [];
-                if (list.length) {
-                    let q = list[Math.floor(Math.random() * list.length)];
-                    qs.push({ ...q, q: `[Задание №${r}]\n` + q.q });
-                }
-            }
-            document.getElementById('title').innerText = `Случайный вариант`;
-            launch();
-        }
+                if (list.length) {let q = list[Math.floor(Math.random() * list.length)];
+qs.push({ ...q, q: '[Задание №' + r + ']\n' + q.q });
+}
+}
+document.getElementById('title').innerText = 'Случайный вариант';
+launch();
+}
+function launch() {
+idx = 0; score = 0;
+document.getElementById('menu').classList.add('hidden');
+document.getElementById('res').classList.add('hidden');
+document.getElementById('quiz').classList.remove('hidden');
+render();
+}
+function isTextQ(q) {
+if (!q.opts || q.opts.length < 2) return true;
+return q.opts.some(o => o.includes("вариант А") || o.includes("вариант 1") || o.includes("124"));
+}
+function render() {
+done = false;
+const q = qs[idx];
+document.getElementById('cnt').innerText = `${idx + 1} / ${qs.length}`;
+document.getElementById('fill').style.width = `${(idx / qs.length) * 100}%`;
+const qBox = document.getElementById('q-text');
+qBox.innerHTML = '';
+qBox.style.background = 'transparent';
+qBox.style.padding = '0';
+const taskCard = document.createElement('div');
+taskCard.style.background = 'var(--sec-bg)';
+taskCard.style.padding = '14px 16px';
+taskCard.style.borderRadius = '14px';
+taskCard.style.borderLeft = '4px solid var(--btn)';
+taskCard.style.fontWeight = '700';
+taskCard.style.marginBottom = '12px';
+taskCard.style.overflowWrap = 'break-word';
+taskCard.innerText = q.task || 'Выполните задание:';
+const contentCard = document.createElement('div');
+contentCard.style.background = 'var(--sec-bg)';
+contentCard.style.padding = '16px';
+contentCard.style.borderRadius = '14px';
+contentCard.style.fontWeight = '400';
+contentCard.style.lineHeight = '1.5';
+contentCard.style.overflowWrap = 'break-word';
+contentCard.innerText = q.body || q.q;
+qBox.append(taskCard, contentCard);
+document.getElementById('exp').classList.add('hidden');
+document.getElementById('next').classList.add('hidden');
+const box = document.getElementById('opts');
+box.innerHTML = '';
+if (isTextQ(q)) {
+const inp = document.createElement('input');
+inp.type = 'text'; inp.id = 'u-inp'; inp.className = 'inp';
+inp.placeholder = 'Впиши ответ без пробелов...'; inp.autocomplete = 'off';
+inp.onkeypress = e => { if (e.key === 'Enter') checkText(q); };
+const btn = document.createElement('button');
+btn.id = 'chk-btn'; btn.className = 'main-btn'; btn.innerText = 'Проверить ответ';
+btn.onclick = () => checkText(q);
+box.append(inp, btn);
+} else {
+shuffle([...q.opts]).forEach(opt => {
+const btn = document.createElement('button');
+btn.className = 'opt-btn'; btn.innerText = opt;
+btn.onclick = () => checkBtn(btn, opt, q);
+box.appendChild(btn);
+});
+}
+}
+function checkBtn(btn, txt, q) {
+if (done) return; done = true;
+document.querySelectorAll('.opt-btn').forEach(b => { if (b.innerText === q.ans) b.classList.add('correct'); });
+const isRight = (txt === q.ans);
+if (isRight) {
+score++;
+if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+} else {
+btn.classList.add('wrong');
+if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+}
+saveStats(isRight);
+showExp(isRight, q.ans, q.exp);
+}
+function checkText(q) {
+if (done) return;
+const inp = document.getElementById('u-inp');
+const val = inp.value.trim().toLowerCase().replace(/\s+/g, '');
+if (!val) return;
+done = true; inp.disabled = true;
+document.getElementById('chk-btn').classList.add('hidden');
+const valid = q.ans.split('|').map(a => a.trim().toLowerCase().replace(/\s+/g, ''));
+const cleanAns = q.ans.split('|')[0].trim();
+const isRight = valid.includes(val);
+if (isRight) {
+score++; inp.classList.add('correct');
+if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+} else {
+inp.classList.add('wrong');
+if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+}
+saveStats(isRight);
+showExp(isRight, cleanAns, q.exp);
+}
+function showExp(isRight, correctAns, explanationText) {
+const e = document.getElementById('exp');
+e.innerHTML = '';
+e.style.borderLeftColor = isRight ? '#34c759' : '#ff3b30';
+const statusLine = document.createElement('div');
+statusLine.style.fontWeight = '700';
+statusLine.style.fontSize = '15px';
+statusLine.style.marginBottom = '6px';
+statusLine.style.color = isRight ? '#34c759' : '#ff3b30';
+statusLine.innerText = isRight ? '✅ Верно!' : '❌ Ошибка!';
+const ansLine = document.createElement('div');
+ansLine.style.marginBottom = '8px';
+ansLine.innerHTML = `<b>Правильный ответ:</b> ${correctAns}`;
+const expLine = document.createElement('div');
+expLine.style.color = 'var(--text)';
+expLine.innerHTML = `💡 <b>Пояснение:</b> ${explanationText || 'Сверьтесь с правилом по данной теме.'}`;
+e.append(statusLine, ansLine, expLine);
+e.classList.remove('hidden');
+document.getElementById('next').classList.remove('hidden');
+}
+function nextQ() {
+idx++;
+if (idx < qs.length) render();
+else {
+document.getElementById('quiz').classList.add('hidden');
+document.getElementById('res').classList.remove('hidden');
+document.getElementById('score-txt').innerText = `Твой результат: ${score} из ${qs.length}`;
 
-        function launch() {
-            idx = 0; score = 0;
-            document.getElementById('menu').classList.add('hidden');
-            document.getElementById('res').classList.add('hidden');
-            document.getElementById('quiz').classList.remove('hidden');
-            render();
-        }
-
-        function isTextQ(q) {
-            if (!q.opts || q.opts.length < 2) return true;
-            return q.opts.some(o => o.includes("вариант А") || o.includes("вариант 1") || o.includes("124"));
-        }
-
-               function render() {
-            done = false;
-            const q = qs[idx];
-            document.getElementById('cnt').innerText = `${idx + 1} / ${qs.length}`;
-            document.getElementById('fill').style.width = `${(idx / qs.length) * 100}%`;
-            
-                        const qBox = document.getElementById('q-text');
-            qBox.innerHTML = '';
-            qBox.style.background = 'transparent';
-            qBox.style.padding = '0';
-
-            const taskCard = document.createElement('div');
-            taskCard.style.background = 'var(--sec-bg)';
-            taskCard.style.padding = '14px 16px';
-            taskCard.style.borderRadius = '14px';
-            taskCard.style.borderLeft = '4px solid var(--btn)';
-            taskCard.style.fontWeight = '700';
-            taskCard.style.marginBottom = '12px';
-            taskCard.style.overflowWrap = 'break-word';
-            taskCard.innerText = q.task || 'Выполните задание:';
-
-            const contentCard = document.createElement('div');
-            contentCard.style.background = 'var(--sec-bg)';
-            contentCard.style.padding = '16px';
-            contentCard.style.borderRadius = '14px';
-            contentCard.style.fontWeight = '400';
-            contentCard.style.lineHeight = '1.5';
-            contentCard.style.overflowWrap = 'break-word';
-            contentCard.innerText = q.body || q.q;
-
-            qBox.append(taskCard, contentCard);
-
-            document.getElementById('exp').classList.add('hidden');
-
-            document.getElementById('next').classList.add('hidden');
-
-            const box = document.getElementById('opts');
-            box.innerHTML = '';
-
-            if (isTextQ(q)) {
-                const inp = document.createElement('input');
-                inp.type = 'text'; inp.id = 'u-inp'; inp.className = 'inp';
-                inp.placeholder = 'Впиши ответ без пробелов...'; inp.autocomplete = 'off';
-                inp.onkeypress = e => { if (e.key === 'Enter') checkText(q); };
-
-                const btn = document.createElement('button');
-                btn.id = 'chk-btn'; btn.className = 'main-btn'; btn.innerText = 'Проверить ответ';
-                btn.onclick = () => checkText(q);
-
-                box.append(inp, btn);
-            } else {
-                shuffle([...q.opts]).forEach(opt => {
-                    const btn = document.createElement('button');
-                    btn.className = 'opt-btn'; btn.innerText = opt;
-                    btn.onclick = () => checkBtn(btn, opt, q);
-                    box.appendChild(btn);
-                });
-            }
-        }
-
-
-        function checkBtn(btn, txt, q) {
-            if (done) return; done = true;
-            document.querySelectorAll('.opt-btn').forEach(b => { if (b.innerText === q.ans) b.classList.add('correct'); });
-            const isRight = (txt === q.ans);
-            if (isRight) {
-                score++;
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-            } else {
-                btn.classList.add('wrong');
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-            }
-            saveStats(isRight);
-            showExp(isRight, q.ans, q.exp);
-        }
-
-        function checkText(q) {
-            if (done) return;
-            const inp = document.getElementById('u-inp');
-            const val = inp.value.trim().toLowerCase().replace(/\s+/g, '');
-            if (!val) return;
-            done = true; inp.disabled = true;
-            document.getElementById('chk-btn').classList.add('hidden');
-
-            const valid = q.ans.split('|').map(a => a.trim().toLowerCase().replace(/\s+/g, ''));
-            const cleanAns = q.ans.split('|')[0].trim();
-            const isRight = valid.includes(val);
-
-            if (isRight) {
-                score++; inp.classList.add('correct');
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-            } else {
-                inp.classList.add('wrong');
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-            }
-            saveStats(isRight);
-            showExp(isRight, cleanAns, q.exp);
-        }
-
-        function showExp(isRight, correctAns, explanationText) {
-            const e = document.getElementById('exp');
-            e.innerHTML = '';
-            e.style.borderLeftColor = isRight ? '#34c759' : '#ff3b30';
-
-            const statusLine = document.createElement('div');
-            statusLine.style.fontWeight = '700';
-            statusLine.style.fontSize = '15px';
-            statusLine.style.marginBottom = '6px';
-            statusLine.style.color = isRight ? '#34c759' : '#ff3b30';
-            statusLine.innerText = isRight ? '✅ Верно!' : '❌ Ошибка!';
-
-            const ansLine = document.createElement('div');
-            ansLine.style.marginBottom = '8px';
-            ansLine.innerHTML = `<b>Правильный ответ:</b> ${correctAns}`;
-
-            const expLine = document.createElement('div');
-            expLine.style.color = 'var(--text)';
-            expLine.innerHTML = `💡 <b>Пояснение:</b> ${explanationText || 'Сверьтесь с правилом по данной теме.'}`;
-
-            e.append(statusLine, ansLine, expLine);
-            e.classList.remove('hidden');
-            document.getElementById('next').classList.remove('hidden');
-        }
-
-
-        function nextQ() {
-            idx++;
-            if (idx < qs.length) render();
-            else {
-                document.getElementById('quiz').classList.add('hidden');
-                document.getElementById('res').classList.remove('hidden');
-                document.getElementById('score-txt').innerText = `Твой результат: ${score} из ${qs.length}`;
-            }
-        }
-
-        function backToTopics() {
-            document.getElementById('res').classList.add('hidden');
-            document.getElementById('menu').classList.remove('hidden');
-        }
+}
+}
+function backToTopics() {
+document.getElementById('res').classList.add('hidden');
+document.getElementById('menu').classList.remove('hidden');
+}
     </script>
 </body>
 </html>
