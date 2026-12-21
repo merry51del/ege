@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Тренажер ЕГЭ: Русский язык</title>
+    <title>Тренажер ЕГЭ</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
@@ -16,12 +16,27 @@
         }
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
         body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; display: flex; flex-direction: column; min-height: 100vh; }
-        h1 { font-size: 20px; margin: 0 0 8px 0; }
+        h1 { font-size: 22px; margin: 0 0 6px 0; }
         p.sub { color: var(--hint); font-size: 14px; margin: 0 0 16px 0; }
+        .subj-card { background: var(--sec-bg); border-radius: 16px; padding: 16px; margin-bottom: 12px; cursor: pointer; transition: transform 0.1s; }
+        .subj-card:active { transform: scale(0.98); }
+        .subj-card.disabled { opacity: 0.55; cursor: not-allowed; }
+        .subj-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .subj-title { font-size: 18px; font-weight: 700; }
+        .badge { background: var(--btn); color: var(--btn-text); font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 8px; }
+        .badge.soon { background: var(--hint); }
+        .main-btn { background: var(--btn); color: var(--btn-text); border: none; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 600; width: 100%; cursor: pointer; margin-top: auto; }
+        .sec-btn { background: var(--sec-bg); color: var(--text); border: none; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 600; width: 100%; cursor: pointer; margin-top: 8px; }
+        .back-link { background: none; border: none; color: var(--btn); font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 12px; cursor: pointer; text-align: left; }
+        .hidden { display: none !important; }
+        .stat-card { background: var(--sec-bg); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+        .stat-grid { display: flex; justify-content: space-between; margin: 12px 0; text-align: center; }
+        .stat-val { font-size: 19px; font-weight: 700; color: var(--btn); }
+        .stat-lbl { font-size: 12px; color: var(--hint); margin-top: 2px; }
+        .acc-bar { width: 100%; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+        .acc-fill { height: 100%; background: #34c759; width: 0%; transition: width 0.3s ease; }
         .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
         .topic-btn { background: var(--sec-bg); color: var(--text); border: none; border-radius: 12px; padding: 14px 0; font-size: 16px; font-weight: 600; cursor: pointer; }
-        .main-btn { background: var(--btn); color: var(--btn-text); border: none; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 600; width: 100%; cursor: pointer; margin-top: auto; }
-        .hidden { display: none !important; }
         .bar { width: 100%; height: 6px; background: var(--sec-bg); border-radius: 3px; margin-bottom: 16px; overflow: hidden; }
         .fill { height: 100%; background: var(--btn); width: 0%; transition: width 0.3s ease; }
         .card { background: var(--sec-bg); padding: 16px; border-radius: 16px; margin-bottom: 16px; font-size: 15px; line-height: 1.45; white-space: pre-line; }
@@ -36,10 +51,85 @@
     </style>
 </head>
 <body>
-    <div id="load" style="text-align: center; padding-top: 50px;"><p>⏳ Загрузка базы...</p></div>
+    <div id="load" style="text-align: center; padding-top: 50px;"><p>⏳ Загрузка базы заданий...</p></div>
+
+    <div id="subjects-screen" class="hidden">
+        <h1>🎓 Подготовка к ЕГЭ</h1>
+        <p class="sub">Выбери предмет для тренировки</p>
+
+        <div class="subj-card" onclick="openSubject('rus')">
+            <div class="subj-header">
+                <span class="subj-title">🇷🇺 Русский язык</span>
+                <span class="badge" id="rus-count-badge">Загрузка...</span>
+            </div>
+            <div style="font-size: 13px; color: var(--hint);">Задания 1–26 (тестовая часть)</div>
+        </div>
+
+        <div class="subj-card disabled" onclick="tg.showAlert('Раздел «Профильная математика» скоро появится!')">
+            <div class="subj-header">
+                <span class="subj-title">📐 Математика (профиль)</span>
+                <span class="badge soon">Скоро</span>
+            </div>
+            <div style="font-size: 13px; color: var(--hint);">Задания 1–12 (первая часть)</div>
+        </div>
+
+        <div class="subj-card disabled" onclick="tg.showAlert('Раздел «Информатика» скоро появится!')">
+            <div class="subj-header">
+                <span class="subj-title">💻 Информатика</span>
+                <span class="badge soon">Скоро</span>
+            </div>
+            <div style="font-size: 13px; color: var(--hint);">Задания 1–27</div>
+        </div>
+
+        <button class="sec-btn" style="margin-top: auto;" onclick="openStatsScreen()">📊 Статистика по предметам</button>
+    </div>
+
+    <div id="stats-screen" class="hidden">
+        <button class="back-link" onclick="showSubjects()">← Назад в главное меню</button>
+        <h1>📊 Твоя статистика</h1>
+        <p class="sub">Результаты решения по каждому предмету</p>
+
+        <div class="stat-card">
+            <div style="font-size: 17px; font-weight: 700;">🇷🇺 Русский язык</div>
+            <div class="stat-grid">
+                <div>
+                    <div class="stat-val" id="st-rus-solved">0</div>
+                    <div class="stat-lbl">Решено задач</div>
+                </div>
+                <div>
+                    <div class="stat-val" id="st-rus-correct" style="color: #34c759;">0</div>
+                    <div class="stat-lbl">Верных ответов</div>
+                </div>
+                <div>
+                    <div class="stat-val" id="st-rus-acc">0%</div>
+                    <div class="stat-lbl">Точность</div>
+                </div>
+            </div>
+            <div class="acc-bar"><div class="acc-fill" id="st-rus-bar"></div></div>
+        </div>
+
+        <div class="stat-card" style="opacity: 0.6;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 17px; font-weight: 700;">📐 Математика (профиль)</span>
+                <span class="badge soon">Скоро</span>
+            </div>
+            <div style="font-size: 13px; color: var(--hint); margin-top: 8px;">Статистика станет доступна после добавления задач.</div>
+        </div>
+
+        <div class="stat-card" style="opacity: 0.6;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 17px; font-weight: 700;">💻 Информатика</span>
+                <span class="badge soon">Скоро</span>
+            </div>
+            <div style="font-size: 13px; color: var(--hint); margin-top: 8px;">Статистика станет доступна после добавления задач.</div>
+        </div>
+
+        <button onclick="resetStats()" style="background: none; border: none; color: #ff3b30; font-size: 13px; margin-top: auto; padding: 12px; cursor: pointer;">🗑️ Сбросить всю статистику</button>
+    </div>
 
     <div id="menu" class="hidden">
-        <h1>🇷🇺 ЕГЭ: Русский язык</h1>
+        <button class="back-link" onclick="showSubjects()">← К выбору предмета</button>
+        <h1>🇷🇺 Русский язык</h1>
         <p class="sub" id="stats">Выбери номер задания (1–26)</p>
         <div class="grid" id="grid"></div>
         <button class="main-btn" onclick="startRandom()">🎲 Случайный вариант (10 задач)</button>
@@ -61,13 +151,44 @@
         <div style="font-size: 48px; margin-bottom: 16px;">🎉</div>
         <h1>Блок завершен!</h1>
         <p class="sub" id="score-txt" style="font-size: 18px; color: var(--text); margin-top: 12px;"></p>
-        <button class="main-btn" style="margin-top: 32px;" onclick="showMenu()">📚 Вернуться к выбору заданий</button>
+        <button class="main-btn" style="margin-top: 32px;" onclick="backToTopics()">📚 К списку заданий (1–26)</button>
+        <button class="sec-btn" onclick="openStatsScreen()">📊 Посмотреть общую статистику</button>
     </div>
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
 
         let BANK = {}, qs = [], idx = 0, score = 0, done = false;
+        let currentSubj = 'rus';
+
+        let userStats = JSON.parse(localStorage.getItem('ege_stats')) || {
+            rus: { solved: 0, correct: 0 }
+        };
+
+        function saveStats(isCorrect) {
+            if (!userStats[currentSubj]) userStats[currentSubj] = { solved: 0, correct: 0 };
+            userStats[currentSubj].solved += 1;
+            if (isCorrect) userStats[currentSubj].correct += 1;
+            localStorage.setItem('ege_stats', JSON.stringify(userStats));
+        }
+
+        function renderStatsScreen() {
+            const rus = userStats.rus || { solved: 0, correct: 0 };
+            const acc = rus.solved > 0 ? Math.round((rus.correct / rus.solved) * 100) : 0;
+
+            document.getElementById('st-rus-solved').innerText = rus.solved;
+            document.getElementById('st-rus-correct').innerText = rus.correct;
+            document.getElementById('st-rus-acc').innerText = acc + '%';
+            document.getElementById('st-rus-bar').style.width = acc + '%';
+        }
+
+        function resetStats() {
+            if (confirm('Точно сбросить всю статистику решенных заданий?')) {
+                userStats = { rus: { solved: 0, correct: 0 } };
+                localStorage.setItem('ege_stats', JSON.stringify(userStats));
+                renderStatsScreen();
+            }
+        }
 
         fetch('tasks.json?v=' + Date.now())
             .then(r => {
@@ -77,13 +198,34 @@
             .then(d => {
                 BANK = d;
                 let total = Object.values(BANK).reduce((s, a) => s + a.length, 0);
-                document.getElementById('stats').innerText = `В базе доступно задач: ${total}. Выбери номер:`;
+                document.getElementById('rus-count-badge').innerText = `${total} задач`;
+                document.getElementById('stats').innerText = `В базе ${total} задач. Выбери номер:`;
                 document.getElementById('load').classList.add('hidden');
-                document.getElementById('menu').classList.remove('hidden');
+                document.getElementById('subjects-screen').classList.remove('hidden');
             })
             .catch(err => {
-                document.getElementById('load').innerHTML = `<p>❌ Ошибка загрузки tasks.json (${err.message}). Проверьте, что файл лежит в репозитории.</p>`;
+                document.getElementById('load').innerHTML = `<p>❌ Ошибка загрузки tasks.json (${err.message}).</p>`;
             });
+
+        function openSubject(subj) {
+            currentSubj = subj;
+            document.getElementById('subjects-screen').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+        }
+
+        function openStatsScreen() {
+            renderStatsScreen();
+            document.getElementById('subjects-screen').classList.add('hidden');
+            document.getElementById('res').classList.add('hidden');
+            document.getElementById('stats-screen').classList.remove('hidden');
+        }
+
+        function showSubjects() {
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('res').classList.add('hidden');
+            document.getElementById('stats-screen').classList.add('hidden');
+            document.getElementById('subjects-screen').classList.remove('hidden');
+        }
 
         const grid = document.getElementById('grid');
         for (let i = 1; i <= 26; i++) {
@@ -165,13 +307,15 @@
         function checkBtn(btn, txt, q) {
             if (done) return; done = true;
             document.querySelectorAll('.opt-btn').forEach(b => { if (b.innerText === q.ans) b.classList.add('correct'); });
-            if (txt === q.ans) {
+            const isRight = (txt === q.ans);
+            if (isRight) {
                 score++;
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
             } else {
                 btn.classList.add('wrong');
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
             }
+            saveStats(isRight);
             showExp(q.exp);
         }
 
@@ -185,8 +329,9 @@
 
             const valid = q.ans.split('|').map(a => a.trim().toLowerCase().replace(/\s+/g, ''));
             const cleanAns = q.ans.split('|')[0].trim();
+            const isRight = valid.includes(val);
 
-            if (valid.includes(val)) {
+            if (isRight) {
                 score++; inp.classList.add('correct');
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
                 showExp(`✅ Верно!\n\n💡 ${q.exp}`);
@@ -195,6 +340,7 @@
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
                 showExp(`❌ Ошибка! Правильный ответ: ${cleanAns}\n\n📖 ${q.exp}`);
             }
+            saveStats(isRight);
         }
 
         function showExp(t) {
@@ -213,7 +359,7 @@
             }
         }
 
-        function showMenu() {
+        function backToTopics() {
             document.getElementById('res').classList.add('hidden');
             document.getElementById('menu').classList.remove('hidden');
         }
