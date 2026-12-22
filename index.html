@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Тренажер ЕГЭ</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
@@ -46,6 +46,18 @@
         .friend-sub { font-size: 12px; color: var(--hint); margin-top: 3px; }
         .friend-acc { font-weight: 700; font-size: 16px; color: #34c759; }
 
+        .cmp-card { background: var(--sec-bg); border-radius: 18px; padding: 16px; margin-bottom: 14px; border: 1px solid rgba(136, 136, 136, 0.2); }
+        .cmp-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid rgba(136, 136, 136, 0.15); margin-bottom: 12px; font-weight: 700; font-size: 15px; }
+        .cmp-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(136, 136, 136, 0.1); }
+        .cmp-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .cmp-lbl { font-size: 12px; color: var(--hint); text-align: center; flex: 1; padding: 0 6px; }
+        .cmp-val { font-size: 15px; font-weight: 700; width: 32%; }
+        .cmp-val.left { text-align: left; }
+        .cmp-val.right { text-align: right; }
+        .win { color: #34c759; }
+        .weak-pill { display: inline-block; background: rgba(255, 59, 48, 0.15); color: #ff3b30; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 8px; margin: 3px 4px 0 0; }
+        .friend-select { width: 100%; padding: 12px; border-radius: 12px; background: var(--sec-bg); color: var(--text); border: 1px solid var(--hint); font-size: 14px; font-weight: 600; margin-bottom: 12px; outline: none; }
+
         .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
         .topic-btn { background: var(--sec-bg); color: var(--text); border: none; border-radius: 12px; padding: 14px 0; font-size: 16px; font-weight: 600; cursor: pointer; }
         .bar { width: 100%; height: 6px; background: var(--sec-bg); border-radius: 3px; margin-bottom: 16px; overflow: hidden; }
@@ -64,7 +76,6 @@
 <body>
     <div id="load" style="text-align: center; padding-top: 50px;"><p>⏳ Загрузка базы заданий...</p></div>
 
-    <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ -->
     <div id="subjects-screen" class="hidden">
         <h1>🎓 Подготовка к ЕГЭ</h1>
         <p class="sub">Выбери предмет для тренировки</p>
@@ -97,7 +108,6 @@
         <button class="sec-btn" onclick="inviteFriend()">👥 Пригласить друга</button>
     </div>
 
-    <!-- ЭКРАН 2: СТАТИСТИКА И ДРУЗЬЯ -->
     <div id="stats-screen" class="hidden">
         <button class="back-link" onclick="showSubjects()">← Назад в главное меню</button>
         <h1>📊 Моя статистика</h1>
@@ -122,16 +132,30 @@
             <div class="acc-bar"><div class="acc-fill" id="st-rus-bar"></div></div>
         </div>
 
+        <button class="main-btn" style="margin-top: 4px; margin-bottom: 12px;" onclick="openDetailedStats()">📈 Развёрнутая статистика</button>
+
         <h2>👥 Мои друзья</h2>
         <div id="friends-list">
             <p class="sub" style="font-size: 13px;">Загрузка списка друзей...</p>
         </div>
         <button class="sec-btn" style="margin-bottom: 12px;" onclick="inviteFriend()">➕ Пригласить еще друга</button>
-
-        <button onclick="resetStats()" style="background: none; border: none; color: #ff3b30; font-size: 13px; margin-top: auto; padding: 12px; cursor: pointer;">🗑️ Сбросить мою статистику</button>
     </div>
 
-    <!-- ЭКРАН 3: ВЫБОР ЗАДАНИЯ -->
+    <div id="detailed-stats-screen" class="hidden">
+        <button class="back-link" onclick="openStatsScreen()">← Назад к статистике</button>
+        <h1>📈 Развёрнутый анализ</h1>
+        <p class="sub">Сравнение показателей и слабые темы (🇷🇺 Русский язык)</p>
+
+        <div id="friend-selector-box" class="hidden">
+            <select id="friend-select" class="friend-select" onchange="renderDetailedComparison()"></select>
+        </div>
+
+        <div id="comparison-card" class="cmp-card"></div>
+
+        <h2>⚠️ Слабые темы (требуют повторения)</h2>
+        <div class="stat-card" id="weak-topics-box"></div>
+    </div>
+
     <div id="menu" class="hidden">
         <button class="back-link" onclick="showSubjects()">← К выбору предмета</button>
         <h1>🇷🇺 Русский язык</h1>
@@ -140,8 +164,8 @@
         <button class="main-btn" onclick="startRandom()">🎲 Случайный вариант (10 задач)</button>
     </div>
 
-    <!-- ЭКРАН 4: РЕШЕНИЕ ТЕСТА -->
-    <div id="quiz" class="hidden"><button class="back-link" onclick="quitQuiz()">← Завершить и выйти в меню</button>
+    <div id="quiz" class="hidden">
+        <button class="back-link" onclick="quitQuiz()">← Завершить и выйти в меню</button>
         <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--hint); margin-bottom: 6px;">
             <span id="title">Задание №1</span>
             <span id="cnt">1 / 10</span>
@@ -157,41 +181,43 @@
         <div style="font-size: 48px; margin-bottom: 16px;">🎉</div>
         <h1>Блок завершен!</h1>
         <p class="sub" id="score-txt" style="font-size: 18px; color: var(--text); margin-top: 12px;"></p>
-                <button class="main-btn" style="margin-top: 32px;" onclick="backToTopics()">📚 К списку заданий (1–26)</button>
+        <button class="main-btn" style="margin-top: 32px;" onclick="backToTopics()">📚 К списку заданий (1–26)</button>
         <button class="sec-btn" onclick="openStatsScreen()">📊 Статистика и друзья</button>
     </div>
-
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        // Подключение к вашей облачной базе Supabase
-        const SUPABASE_URL = 'https://olakqfvyacsjnjvrhzyb.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_W5idK1mzweSyQQfnUeUqQA_wZjaPHNP';
+        const SUPABASE_URL = 'https://tdbodpjmaefkuaoouluk.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_3J7bMfrZbehHN6ii9a3Zcg_hKJhw1dO';
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        // Данные текущего пользователя Telegram
         const tgUser = tg.initDataUnsafe?.user;
         const myId = tgUser?.id ? String(tgUser.id) : 'local_user';
-        const myName = tgUser?.first_name || 'Ученик';
+        const myName = tgUser?.first_name || 'Ты';
 
-        let BANK = {}, qs = [], idx = 0, score = 0, done = false;
+        let BANK = {};
+        let qs = [];
+        let idx = 0;
+        let score = 0;
+        let done = false;
         let currentSubj = 'rus';
+        let cachedFriends = [];
 
         let userStats = JSON.parse(localStorage.getItem('ege_stats')) || {
-            rus: { solved: 0, correct: 0 }
+            rus: { solved: 0, correct: 0, topics: {} }
         };
+        if (!userStats.rus.topics) userStats.rus.topics = {};
 
-        // Инициализация пользователя и привязка друга при переходе по ссылке
         async function initCloudSync() {
             if (myId === 'local_user') return;
             try {
-                // 1. Загружаем актуальную статистику пользователя из облака (если она там есть)
                 const { data: existingUser } = await sb.from('users_stats').select('*').eq('user_id', myId).single();
                 if (existingUser) {
-                    if (existingUser.rus_solved > userStats.rus.solved) {
+                    if (existingUser.rus_solved >= userStats.rus.solved) {
                         userStats.rus.solved = existingUser.rus_solved;
                         userStats.rus.correct = existingUser.rus_correct;
+                        if (existingUser.topics_data) userStats.rus.topics = existingUser.topics_data;
                         localStorage.setItem('ege_stats', JSON.stringify(userStats));
                     }
                 } else {
@@ -199,16 +225,15 @@
                         user_id: myId,
                         first_name: myName,
                         rus_solved: userStats.rus.solved,
-                        rus_correct: userStats.rus.correct
+                        rus_correct: userStats.rus.correct,
+                        topics_data: userStats.rus.topics
                     });
                 }
 
-                // 2. Проверяем, перешел ли пользователь по приглашению друга (start_param)
                 const startParam = tg.initDataUnsafe?.start_param;
                 if (startParam && startParam !== myId) {
                     const inviterId = String(startParam).replace('ref_', '');
                     if (inviterId !== myId) {
-                        // Связываем обоих пользователей как друзей в обе стороны
                         await sb.from('friends').upsert([
                             { user_id: myId, friend_id: inviterId },
                             { user_id: inviterId, friend_id: myId }
@@ -216,14 +241,26 @@
                     }
                 }
             } catch (e) {
-                console.error('Ошибка синхронизации:', e);
+                console.error('Sync error:', e);
             }
         }
 
-        async function saveStats(isCorrect) {
-            if (!userStats[currentSubj]) userStats[currentSubj] = { solved: 0, correct: 0 };
+        async function saveStats(isCorrect, topicNum) {
+            if (!userStats[currentSubj]) userStats[currentSubj] = { solved: 0, correct: 0, topics: {} };
+            if (!userStats[currentSubj].topics) userStats[currentSubj].topics = {};
+
             userStats[currentSubj].solved += 1;
             if (isCorrect) userStats[currentSubj].correct += 1;
+
+            if (topicNum) {
+                const tKey = String(topicNum);
+                if (!userStats[currentSubj].topics[tKey]) {
+                    userStats[currentSubj].topics[tKey] = { s: 0, c: 0 };
+                }
+                userStats[currentSubj].topics[tKey].s += 1;
+                if (isCorrect) userStats[currentSubj].topics[tKey].c += 1;
+            }
+
             localStorage.setItem('ege_stats', JSON.stringify(userStats));
 
             if (myId !== 'local_user') {
@@ -231,9 +268,24 @@
                     user_id: myId,
                     first_name: myName,
                     rus_solved: userStats.rus.solved,
-                    rus_correct: userStats.rus.correct
+                    rus_correct: userStats.rus.correct,
+                    topics_data: userStats.rus.topics
                 });
             }
+        }
+
+        function getWeakTopicsList(topicsObj) {
+            if (!topicsObj) return [];
+            const weak = [];
+            for (const [num, st] of Object.entries(topicsObj)) {
+                if (st.s > 0) {
+                    const acc = Math.round((st.c / st.s) * 100);
+                    if (acc < 70) {
+                        weak.push({ num: Number(num), acc: acc, solved: st.s, correct: st.c });
+                    }
+                }
+            }
+            return weak.sort((a, b) => a.acc - b.acc);
         }
 
         async function loadFriendsList() {
@@ -247,30 +299,26 @@
             try {
                 const { data: links } = await sb.from('friends').select('friend_id').eq('user_id', myId);
                 if (!links || links.length === 0) {
+                    cachedFriends = [];
                     listBox.innerHTML = '<p class="sub" style="font-size: 13px;">У тебя пока нет добавленных друзей. Нажми «Пригласить друга», чтобы соревноваться вместе!</p>';
                     return;
                 }
 
                 const friendIds = links.map(l => l.friend_id);
                 const { data: friendsData } = await sb.from('users_stats').select('*').in('user_id', friendIds);
+                cachedFriends = friendsData || [];
 
                 listBox.innerHTML = '';
-                if (!friendsData || friendsData.length === 0) {
+                if (cachedFriends.length === 0) {
                     listBox.innerHTML = '<p class="sub" style="font-size: 13px;">Друзья еще не начали решать задачи.</p>';
                     return;
                 }
 
-                friendsData.forEach(f => {
+                cachedFriends.forEach(f => {
                     const acc = f.rus_solved > 0 ? Math.round((f.rus_correct / f.rus_solved) * 100) : 0;
                     const div = document.createElement('div');
                     div.className = 'friend-item';
-                    div.innerHTML = `
-                        <div>
-                            <div class="friend-name">👤 ${f.first_name || 'Друг'}</div>
-                            <div class="friend-sub">🇷🇺 Решено: ${f.rus_solved} | Верно: ${f.rus_correct}</div>
-                        </div>
-                        <div class="friend-acc">${acc}%</div>
-                    `;
+                    div.innerHTML = '<div><div class="friend-name">👤 ' + (f.first_name || 'Друг') + '</div><div class="friend-sub">🇷🇺 Решено: ' + f.rus_solved + ' | Верно: ' + f.rus_correct + '</div></div><div class="friend-acc">' + acc + '%</div>';
                     listBox.appendChild(div);
                 });
             } catch (e) {
@@ -289,26 +337,140 @@
             loadFriendsList();
         }
 
-        async function resetStats() {
-            if (confirm('Точно сбросить всю статистику решенных заданий?')) {
-                userStats = { rus: { solved: 0, correct: 0 } };
-                localStorage.setItem('ege_stats', JSON.stringify(userStats));
-                if (myId !== 'local_user') {
-                    await sb.from('users_stats').upsert({
-                        user_id: myId,
-                        first_name: myName,
-                        rus_solved: 0,
-                        rus_correct: 0
-                    });
-                }
-                renderStatsScreen();
+        async function openDetailedStats() {
+            document.getElementById('stats-screen').classList.add('hidden');
+            document.getElementById('detailed-stats-screen').classList.remove('hidden');
+
+            const selBox = document.getElementById('friend-selector-box');
+            const sel = document.getElementById('friend-select');
+            sel.innerHTML = '';
+
+            if (cachedFriends.length > 0) {
+                selBox.classList.remove('hidden');
+                cachedFriends.forEach((f, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = idx;
+                    opt.innerText = 'Сравнить с другом: 👤 ' + (f.first_name || 'Друг');
+                    sel.appendChild(opt);
+                });
+            } else {
+                selBox.classList.add('hidden');
+            }
+
+            renderDetailedComparison();
+        }
+
+        function createCmpRow(leftVal, label, rightVal, leftWin, rightWin, isWeak) {
+            const row = document.createElement('div');
+            row.className = 'cmp-row';
+
+            const leftDiv = document.createElement('div');
+            leftDiv.className = 'cmp-val left' + (leftWin ? ' win' : '');
+            if (isWeak) { leftDiv.style.fontSize = '13px'; leftDiv.style.color = '#ff3b30'; }
+            leftDiv.innerText = leftVal;
+
+            const lblDiv = document.createElement('div');
+            lblDiv.className = 'cmp-lbl';
+            lblDiv.innerText = label;
+
+            const rightDiv = document.createElement('div');
+            rightDiv.className = 'cmp-val right' + (rightWin ? ' win' : '');
+            if (isWeak) { rightDiv.style.fontSize = '13px'; rightDiv.style.color = '#ff3b30'; }
+            rightDiv.innerText = rightVal;
+
+            row.append(leftDiv, lblDiv, rightDiv);
+            return row;
+        }
+
+        function renderDetailedComparison() {
+            const myRus = userStats.rus || { solved: 0, correct: 0, topics: {} };
+            const myAcc = myRus.solved > 0 ? Math.round((myRus.correct / myRus.solved) * 100) : 0;
+            const myWeak = getWeakTopicsList(myRus.topics);
+            const myWeakStr = myWeak.length > 0 ? myWeak.slice(0, 4).map(w => '№' + w.num).join(', ') : 'Нет';
+
+            const cmpCard = document.getElementById('comparison-card');
+            cmpCard.innerHTML = '';
+
+            if (cachedFriends.length > 0) {
+                const fIdx = document.getElementById('friend-select').value || 0;
+                const friend = cachedFriends[fIdx];
+                const fSolved = friend.rus_solved || 0;
+                const fCorrect = friend.rus_correct || 0;
+                const fAcc = fSolved > 0 ? Math.round((fCorrect / fSolved) * 100) : 0;
+                const fWeak = getWeakTopicsList(friend.topics_data);
+                const fWeakStr = fWeak.length > 0 ? fWeak.slice(0, 4).map(w => '№' + w.num).join(', ') : 'Нет';
+
+                const header = document.createElement('div');
+                header.className = 'cmp-header';
+                const leftName = document.createElement('span');
+                leftName.innerText = '👤 ' + myName;
+                const vsSpan = document.createElement('span');
+                vsSpan.style.color = 'var(--hint)';
+                vsSpan.style.fontSize = '12px';
+                vsSpan.innerText = 'VS';
+                const rightName = document.createElement('span');
+                rightName.innerText = '👤 ' + (friend.first_name || 'Друг');
+                header.append(leftName, vsSpan, rightName);
+                cmpCard.appendChild(header);
+
+                cmpCard.appendChild(createCmpRow(myAcc + '%', 'Точность', fAcc + '%', myAcc >= fAcc && myRus.solved > 0, fAcc > myAcc, false));
+                cmpCard.appendChild(createCmpRow(String(myRus.solved), 'Всего решено', String(fSolved), myRus.solved >= fSolved && myRus.solved > 0, fSolved > myRus.solved, false));
+                cmpCard.appendChild(createCmpRow(String(myRus.correct), 'Верных ответов', String(fCorrect), myRus.correct >= fCorrect && myRus.correct > 0, fCorrect > myRus.correct, false));
+                cmpCard.appendChild(createCmpRow(myWeakStr, 'Слабые темы', fWeakStr, false, false, true));
+            } else {
+                const header = document.createElement('div');
+                header.className = 'cmp-header';
+                const leftTitle = document.createElement('span');
+                leftTitle.innerText = '👤 Личная сводка (' + myName + ')';
+                const rightSub = document.createElement('span');
+                rightSub.style.fontSize = '12px';
+                rightSub.style.color = 'var(--hint)';
+                rightSub.innerText = 'Без друзей';
+                header.append(leftTitle, rightSub);
+                cmpCard.appendChild(header);
+
+                cmpCard.appendChild(createCmpRow('Точность ответов', '', myAcc + '%', false, myAcc > 0, false));
+                cmpCard.appendChild(createCmpRow('Всего решено задач', '', String(myRus.solved), false, false, false));
+                cmpCard.appendChild(createCmpRow('Слабые темы', '', myWeakStr, false, false, true));
+
+                const hint = document.createElement('div');
+                hint.style.fontSize = '12px';
+                hint.style.color = 'var(--hint)';
+                hint.style.marginTop = '12px';
+                hint.style.textAlign = 'center';
+                hint.innerText = 'Пригласи друга, чтобы здесь появилось сравнение с ним!';
+                cmpCard.appendChild(hint);
+            }
+
+            const weakBox = document.getElementById('weak-topics-box');
+            weakBox.innerHTML = '';
+            if (myWeak.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.style.fontSize = '14px';
+                emptyMsg.style.color = 'var(--hint)';
+                emptyMsg.innerText = 'Пока слабых тем не выявлено (или решено мало задач). Отличный темп!';
+                weakBox.appendChild(emptyMsg);
+            } else {
+                const title = document.createElement('div');
+                title.style.fontSize = '13px';
+                title.style.color = 'var(--hint)';
+                title.style.marginBottom = '8px';
+                title.innerText = 'Темы, где точность ниже 70%:';
+                weakBox.appendChild(title);
+
+                myWeak.forEach(w => {
+                    const pill = document.createElement('span');
+                    pill.className = 'weak-pill';
+                    pill.innerText = 'Задание №' + w.num + ' — ' + w.acc + '% (' + w.correct + '/' + w.solved + ')';
+                    weakBox.appendChild(pill);
+                });
             }
         }
 
         function inviteFriend() {
             const domain = 'https://t.' + 'me/';
             const directLink = domain + 'testesterwbot/ege?startapp=' + myId;
-            const inviteText = 'Привет! Готовлюсь к ЕГЭ в удобном тренажере прямо в Telegram. Заходи по ссылке, чтобы мы могли видеть статистику друг друга!';
+            const inviteText = 'Привет! Готовлюсь к ЕГЭ в удобном тренажере прямо в Telegram. Заходи по ссылке, чтобы сравнивать нашу статистику!';
             const shareUrl = domain + 'share/url?url=' + encodeURIComponent(directLink) + '&text=' + encodeURIComponent(inviteText);
             tg.openTelegramLink(shareUrl);
         }
@@ -321,14 +483,15 @@
             .then(d => {
                 BANK = d;
                 let total = Object.values(BANK).reduce((s, a) => s + a.length, 0);
-                document.getElementById('rus-count-badge').innerText = `${total} задач`;
-                document.getElementById('stats').innerText = `В базе ${total} задач. Выбери номер:`;
+                document.getElementById('rus-count-badge').innerText = total + ' задач';
+                document.getElementById('stats').innerText = 'В базе ' + total + ' задач. Выбери номер:';
                 initCloudSync();
                 document.getElementById('load').classList.add('hidden');
                 document.getElementById('subjects-screen').classList.remove('hidden');
             })
             .catch(err => {
-                document.getElementById('load').innerHTML = `<p>❌ Ошибка загрузки tasks.json (${err.message}).</p>`;
+                const loadEl = document.getElementById('load');
+                loadEl.innerText = '❌ Ошибка загрузки tasks.json (' + err.message + ').';
             });
 
         function openSubject(subj) {
@@ -340,6 +503,7 @@
         function openStatsScreen() {
             renderStatsScreen();
             document.getElementById('subjects-screen').classList.add('hidden');
+            document.getElementById('detailed-stats-screen').classList.add('hidden');
             document.getElementById('res').classList.add('hidden');
             document.getElementById('stats-screen').classList.remove('hidden');
         }
@@ -348,13 +512,14 @@
             document.getElementById('menu').classList.add('hidden');
             document.getElementById('res').classList.add('hidden');
             document.getElementById('stats-screen').classList.add('hidden');
+            document.getElementById('detailed-stats-screen').classList.add('hidden');
             document.getElementById('subjects-screen').classList.remove('hidden');
         }
 
         const grid = document.getElementById('grid');
         for (let i = 1; i <= 26; i++) {
             const b = document.createElement('button');
-            b.className = 'topic-btn'; b.innerText = `№ ${i}`;
+            b.className = 'topic-btn'; b.innerText = '№ ' + i;
             b.onclick = () => startTopic(i);
             grid.appendChild(b);
         }
@@ -363,8 +528,10 @@
 
         function startTopic(n) {
             let list = BANK[n] ? [...BANK[n]] : [];
-            qs = list.length ? shuffle(list).slice(0, 10) : [{ q: `Нет задач для №${n}`, opts: ["Ок"], ans: "Ок", exp: "" }];
-            document.getElementById('title').innerText = `Задание №${n}`;
+            qs = list.length
+                ? shuffle(list).slice(0, 10).map(item => ({ ...item, _topicNum: n }))
+                : [{ q: 'Нет задач для №' + n, opts: ['Ок'], ans: 'Ок', exp: '', _topicNum: n }];
+            document.getElementById('title').innerText = 'Задание №' + n;
             launch();
         }
 
@@ -373,146 +540,173 @@
             for (let i = 0; i < 10; i++) {
                 let r = Math.floor(Math.random() * 26) + 1;
                 let list = BANK[r] || [];
-                if (list.length) {let q = list[Math.floor(Math.random() * list.length)];
-qs.push({ ...q, q: '[Задание №' + r + ']\n' + q.q });
-}
-}
-document.getElementById('title').innerText = 'Случайный вариант';
-launch();
-}
-function launch() {
-idx = 0; score = 0;
-document.getElementById('menu').classList.add('hidden');
-document.getElementById('res').classList.add('hidden');
-document.getElementById('quiz').classList.remove('hidden');
-render();
-}
-function isTextQ(q) {
-if (!q.opts || q.opts.length < 2) return true;
-return q.opts.some(o => o.includes("вариант А") || o.includes("вариант 1") || o.includes("124"));
-}
-function render() {
-done = false;
-const q = qs[idx];
-document.getElementById('cnt').innerText = `${idx + 1} / ${qs.length}`;
-document.getElementById('fill').style.width = `${(idx / qs.length) * 100}%`;
-const qBox = document.getElementById('q-text');
-qBox.innerHTML = '';
-qBox.style.background = 'transparent';
-qBox.style.padding = '0';
-const taskCard = document.createElement('div');
-taskCard.style.background = 'var(--sec-bg)';
-taskCard.style.padding = '14px 16px';
-taskCard.style.borderRadius = '14px';
-taskCard.style.borderLeft = '4px solid var(--btn)';
-taskCard.style.fontWeight = '700';
-taskCard.style.marginBottom = '12px';
-taskCard.style.overflowWrap = 'break-word';
-taskCard.innerText = q.task || 'Выполните задание:';
-const contentCard = document.createElement('div');
-contentCard.style.background = 'var(--sec-bg)';
-contentCard.style.padding = '16px';
-contentCard.style.borderRadius = '14px';
-contentCard.style.fontWeight = '400';
-contentCard.style.lineHeight = '1.5';
-contentCard.style.overflowWrap = 'break-word';
-contentCard.innerText = q.body || q.q;
-qBox.append(taskCard, contentCard);
-document.getElementById('exp').classList.add('hidden');
-document.getElementById('next').classList.add('hidden');
-const box = document.getElementById('opts');
-box.innerHTML = '';
-if (isTextQ(q)) {
-const inp = document.createElement('input');
-inp.type = 'text'; inp.id = 'u-inp'; inp.className = 'inp';
-inp.placeholder = 'Впиши ответ без пробелов...'; inp.autocomplete = 'off';
-inp.onkeypress = e => { if (e.key === 'Enter') checkText(q); };
-const btn = document.createElement('button');
-btn.id = 'chk-btn'; btn.className = 'main-btn'; btn.innerText = 'Проверить ответ';
-btn.onclick = () => checkText(q);
-box.append(inp, btn);
-} else {
-shuffle([...q.opts]).forEach(opt => {
-const btn = document.createElement('button');
-btn.className = 'opt-btn'; btn.innerText = opt;
-btn.onclick = () => checkBtn(btn, opt, q);
-box.appendChild(btn);
-});
-}
-}
-function checkBtn(btn, txt, q) {
-if (done) return; done = true;
-document.querySelectorAll('.opt-btn').forEach(b => { if (b.innerText === q.ans) b.classList.add('correct'); });
-const isRight = (txt === q.ans);
-if (isRight) {
-score++;
-if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-} else {
-btn.classList.add('wrong');
-if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-}
-saveStats(isRight);
-showExp(isRight, q.ans, q.exp);
-}
-function checkText(q) {
-if (done) return;
-const inp = document.getElementById('u-inp');
-const val = inp.value.trim().toLowerCase().replace(/\s+/g, '');
-if (!val) return;
-done = true; inp.disabled = true;
-document.getElementById('chk-btn').classList.add('hidden');
-const valid = q.ans.split('|').map(a => a.trim().toLowerCase().replace(/\s+/g, ''));
-const cleanAns = q.ans.split('|')[0].trim();
-const isRight = valid.includes(val);
-if (isRight) {
-score++; inp.classList.add('correct');
-if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-} else {
-inp.classList.add('wrong');
-if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-}
-saveStats(isRight);
-showExp(isRight, cleanAns, q.exp);
-}
-function showExp(isRight, correctAns, explanationText) {
-const e = document.getElementById('exp');
-e.innerHTML = '';
-e.style.borderLeftColor = isRight ? '#34c759' : '#ff3b30';
-const statusLine = document.createElement('div');
-statusLine.style.fontWeight = '700';
-statusLine.style.fontSize = '15px';
-statusLine.style.marginBottom = '6px';
-statusLine.style.color = isRight ? '#34c759' : '#ff3b30';
-statusLine.innerText = isRight ? '✅ Верно!' : '❌ Ошибка!';
-const ansLine = document.createElement('div');
-ansLine.style.marginBottom = '8px';
-ansLine.innerHTML = `<b>Правильный ответ:</b> ${correctAns}`;
-const expLine = document.createElement('div');
-expLine.style.color = 'var(--text)';
-expLine.innerHTML = `💡 <b>Пояснение:</b> ${explanationText || 'Сверьтесь с правилом по данной теме.'}`;
-e.append(statusLine, ansLine, expLine);
-e.classList.remove('hidden');
-document.getElementById('next').classList.remove('hidden');
-}
-function nextQ() {
-idx++;
-if (idx < qs.length) render();
-else {
-document.getElementById('quiz').classList.add('hidden');
-document.getElementById('res').classList.remove('hidden');
-document.getElementById('score-txt').innerText = `Твой результат: ${score} из ${qs.length}`;
+                if (list.length) {
+                    let q = list[Math.floor(Math.random() * list.length)];
+                    qs.push({ ...q, task: '[Задание №' + r + '] ' + (q.task || ''), _topicNum: r });
+                }
+            }
+            document.getElementById('title').innerText = 'Случайный вариант';
+            launch();
+        }
 
-}
-}
-function backToTopics() {
-document.getElementById('res').classList.add('hidden');
-document.getElementById('menu').classList.remove('hidden');
-}
-function quitQuiz() {
-    document.getElementById('quiz').classList.add('hidden');
-    document.getElementById('menu').classList.remove('hidden');
-}
+        function launch() {
+            idx = 0; score = 0;
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('res').classList.add('hidden');
+            document.getElementById('quiz').classList.remove('hidden');
+            render();
+        }
 
+        function isTextQ(q) {
+            if (!q.opts || q.opts.length < 2) return true;
+            return q.opts.some(o => o.includes("вариант А") || o.includes("вариант 1") || o.includes("124"));
+        }
+
+        function render() {
+            done = false;
+            const q = qs[idx];
+            document.getElementById('cnt').innerText = (idx + 1) + ' / ' + qs.length;
+            document.getElementById('fill').style.width = ((idx / qs.length) * 100) + '%';
+
+            const qBox = document.getElementById('q-text');
+            qBox.innerHTML = '';
+            qBox.style.background = 'transparent';
+            qBox.style.padding = '0';
+
+            const taskCard = document.createElement('div');
+            taskCard.style.background = 'var(--sec-bg)';
+            taskCard.style.padding = '14px 16px';
+            taskCard.style.borderRadius = '14px';
+            taskCard.style.borderLeft = '4px solid var(--btn)';
+            taskCard.style.fontWeight = '700';
+            taskCard.style.marginBottom = '12px';
+            taskCard.style.overflowWrap = 'break-word';
+            taskCard.innerText = q.task || 'Выполните задание:';
+
+            const contentCard = document.createElement('div');
+            contentCard.style.background = 'var(--sec-bg)';
+            contentCard.style.padding = '16px';
+            contentCard.style.borderRadius = '14px';
+            contentCard.style.fontWeight = '400';
+            contentCard.style.lineHeight = '1.5';
+            contentCard.style.overflowWrap = 'break-word';
+            contentCard.innerText = q.body || q.q;
+
+            qBox.append(taskCard, contentCard);
+
+            document.getElementById('exp').classList.add('hidden');
+            document.getElementById('next').classList.add('hidden');
+
+            const box = document.getElementById('opts');
+            box.innerHTML = '';
+
+            if (isTextQ(q)) {
+                const inp = document.createElement('input');
+                inp.type = 'text'; inp.id = 'u-inp'; inp.className = 'inp';
+                inp.placeholder = 'Впиши ответ без пробелов...'; inp.autocomplete = 'off';
+                inp.onkeypress = e => { if (e.key === 'Enter') checkText(q); };
+
+                const btn = document.createElement('button');
+                btn.id = 'chk-btn'; btn.className = 'main-btn'; btn.innerText = 'Проверить ответ';
+                btn.onclick = () => checkText(q);
+
+                box.append(inp, btn);
+            } else {
+                shuffle([...q.opts]).forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'opt-btn'; btn.innerText = opt;
+                    btn.onclick = () => checkBtn(btn, opt, q);
+                    box.appendChild(btn);
+                });
+            }
+        }
+
+        function checkBtn(btn, txt, q) {
+            if (done) return; done = true;
+            document.querySelectorAll('.opt-btn').forEach(b => { if (b.innerText === q.ans) b.classList.add('correct'); });
+            const isRight = (txt === q.ans);
+            if (isRight) {
+                score++;
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            } else {
+                btn.classList.add('wrong');
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+            }
+            saveStats(isRight, q._topicNum);
+            showExp(isRight, q.ans, q.exp);
+        }
+
+        function checkText(q) {
+            if (done) return;
+            const inp = document.getElementById('u-inp');
+            const val = inp.value.trim().toLowerCase().replace(/\s+/g, '');
+            if (!val) return;
+            done = true; inp.disabled = true;
+            document.getElementById('chk-btn').classList.add('hidden');
+
+            const valid = q.ans.split('|').map(a => a.trim().toLowerCase().replace(/\s+/g, ''));
+            const cleanAns = q.ans.split('|')[0].trim();
+            const isRight = valid.includes(val);
+
+            if (isRight) {
+                score++; inp.classList.add('correct');
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            } else {
+                inp.classList.add('wrong');
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+            }
+            saveStats(isRight, q._topicNum);
+            showExp(isRight, cleanAns, q.exp);
+        }
+
+        function showExp(isRight, correctAns, explanationText) {
+            const e = document.getElementById('exp');
+            e.innerHTML = '';
+            e.style.borderLeftColor = isRight ? '#34c759' : '#ff3b30';
+
+            const statusLine = document.createElement('div');
+            statusLine.style.fontWeight = '700';
+            statusLine.style.fontSize = '15px';
+            statusLine.style.marginBottom = '6px';
+            statusLine.style.color = isRight ? '#34c759' : '#ff3b30';
+            statusLine.innerText = isRight ? '✅ Верно!' : '❌ Ошибка!';
+
+            const ansLine = document.createElement('div');
+            ansLine.style.marginBottom = '8px';
+            const ansBold = document.createElement('b');
+            ansBold.innerText = 'Правильный ответ: ';
+            ansLine.append(ansBold, document.createTextNode(correctAns));
+
+            const expLine = document.createElement('div');
+            expLine.style.color = 'var(--text)';
+            const expBold = document.createElement('b');
+            expBold.innerText = '💡 Пояснение: ';
+            expLine.append(expBold, document.createTextNode(explanationText || 'Сверьтесь с правилом по данной теме.'));
+
+            e.append(statusLine, ansLine, expLine);
+            e.classList.remove('hidden');
+            document.getElementById('next').classList.remove('hidden');
+        }
+
+        function nextQ() {
+            idx++;
+            if (idx < qs.length) render();
+            else {
+                document.getElementById('quiz').classList.add('hidden');
+                document.getElementById('res').classList.remove('hidden');
+                document.getElementById('score-txt').innerText = 'Твой результат: ' + score + ' из ' + qs.length;
+            }
+        }
+
+        function backToTopics() {
+            document.getElementById('res').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+        }
+
+        function quitQuiz() {
+            document.getElementById('quiz').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+        }
     </script>
 </body>
 </html>
