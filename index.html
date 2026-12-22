@@ -135,6 +135,12 @@
         <button class="main-btn" style="margin-top: 4px; margin-bottom: 12px;" onclick="openDetailedStats()">📈 Развёрнутая статистика</button>
 
         <h2>👥 Мои друзья</h2>
+                <div style="font-size: 12px; color: var(--hint); margin-bottom: 8px;">Твой ID для друзей: <b id="my-id-display" style="color: var(--text);">...</b></div>
+        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+            <input type="text" id="friend-search-inp" class="inp" style="margin-bottom: 0; padding: 12px;" placeholder="Введи @username или ID друга...">
+            <button class="main-btn" style="width: auto; margin-top: 0; padding: 0 16px;" onclick="addFriendManual()">➕</button>
+        </div>
+
         <div id="friends-list">
             <p class="sub" style="font-size: 13px;">Загрузка списка друзей...</p>
         </div>
