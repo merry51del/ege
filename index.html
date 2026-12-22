@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Тренажер ЕГЭ</title>
-    <script async src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --bg: var(--tg-theme-bg-color, #ffffff);
@@ -184,18 +184,30 @@
         <button class="main-btn" style="margin-top: 32px;" onclick="backToTopics()">📚 К списку заданий (1–26)</button>
         <button class="sec-btn" onclick="openStatsScreen()">📊 Статистика и друзья</button>
     </div>
-    <script>
-        const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : { expand: () => {}, showAlert: (m) => alert(m), openTelegramLink: (u) => window.open(u, '_blank'), initDataUnsafe: {} };
+       <script>
+        const tg = (window.Telegram && window.Telegram.WebApp)
+            ? window.Telegram.WebApp
+            : { expand: () => {}, showAlert: (m) => alert(m), openTelegramLink: (u) => window.open(u, '_blank'), initDataUnsafe: {} };
         tg.expand();
 
-        const SUPABASE_URL = 'https://tdbodpjmaefkuaoouluk.supabase.co';
+        const SUPABASE_URL = 'https://supabase.co';
         const SUPABASE_KEY = 'sb_publishable_3J7bMfrZbehHN6ii9a3Zcg_hKJhw1dO';
         const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
+        function getCurrentUserId() {
+            const u = window.Telegram?.WebApp?.initDataUnsafe?.user || tg.initDataUnsafe?.user;
+            return u?.id ? String(u.id) : 'local_user';
+        }
 
-        const tgUser = tg.initDataUnsafe?.user;
-        const myId = tgUser?.id ? String(tgUser.id) : 'local_user';
-        const myName = tgUser?.first_name || 'Ты';
+        function getCurrentUserName() {
+            const u = window.Telegram?.WebApp?.initDataUnsafe?.user || tg.initDataUnsafe?.user;
+            return u?.first_name || 'Ученик';
+        }
+
+        function getCurrentUsername() {
+            const u = window.Telegram?.WebApp?.initDataUnsafe?.user || tg.initDataUnsafe?.user;
+            return u?.username ? u.username.toLowerCase() : '';
+        }
 
         let BANK = {};
         let qs = [];
@@ -211,9 +223,14 @@
         if (!userStats.rus.topics) userStats.rus.topics = {};
 
         async function initCloudSync() {
-            if (myId === 'local_user') return;
+            const myId = getCurrentUserId();
+            if (!sb || myId === 'local_user') return;
+
+            const myName = getCurrentUserName();
+            const myUsername = getCurrentUsername();
+
             try {
-                const { data: existingUser } = await sb.from('users_stats').select('*').eq('user_id', myId).single();
+                const { data: existingUser } = await sb.from('users_stats').select('*').eq('user_id', myId).maybeSingle();
                 if (existingUser) {
                     if (existingUser.rus_solved >= userStats.rus.solved) {
                         userStats.rus.solved = existingUser.rus_solved;
@@ -221,24 +238,28 @@
                         if (existingUser.topics_data) userStats.rus.topics = existingUser.topics_data;
                         localStorage.setItem('ege_stats', JSON.stringify(userStats));
                     }
+                    await sb.from('users_stats').update({
+                        first_name: myName,
+                        username: myUsername
+                    }).eq('user_id', myId);
                 } else {
-                    await sb.from('users_stats').upsert({
+                    await sb.from('users_stats').insert({
                         user_id: myId,
                         first_name: myName,
+                        username: myUsername,
                         rus_solved: userStats.rus.solved,
                         rus_correct: userStats.rus.correct,
                         topics_data: userStats.rus.topics
                     });
                 }
 
-                const startParam = tg.initDataUnsafe?.start_param;
-                if (startParam && startParam !== myId) {
-                    const inviterId = String(startParam).replace('ref_', '');
-                    if (inviterId !== myId) {
-                        await sb.from('friends').upsert([
-                            { user_id: myId, friend_id: inviterId },
-                            { user_id: inviterId, friend_id: myId }
-                        ], { onConflict: 'user_id,friend_id' });
+                // Проверяем переход по реферальной ссылке друга (?startapp=ID)
+                const startParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param || tg.initDataUnsafe?.start_param;
+                if (startParam) {
+                    const inviterId = String(startParam).replace('ref_', '').trim();
+                    if (inviterId && inviterId !== myId) {
+                        await sb.from('friends').insert({ user_id: myId, friend_id: inviterId });
+                        await sb.from('friends').insert({ user_id: inviterId, friend_id: myId });
                     }
                 }
             } catch (e) {
@@ -264,14 +285,54 @@
 
             localStorage.setItem('ege_stats', JSON.stringify(userStats));
 
-            if (myId !== 'local_user') {
+            const myId = getCurrentUserId();
+            if (sb && myId !== 'local_user') {
                 await sb.from('users_stats').upsert({
                     user_id: myId,
-                    first_name: myName,
+                    first_name: getCurrentUserName(),
+                    username: getCurrentUsername(),
                     rus_solved: userStats.rus.solved,
                     rus_correct: userStats.rus.correct,
                     topics_data: userStats.rus.topics
                 });
+            }
+        }
+
+        async function addFriendManual() {
+            const myId = getCurrentUserId();
+            if (!sb || myId === 'local_user') {
+                tg.showAlert('Откройте приложение внутри Telegram, чтобы добавлять друзей.');
+                return;
+            }
+            const inp = document.getElementById('friend-search-inp');
+            const query = inp.value.trim().replace(/^@/, '').toLowerCase();
+            if (!query) return;
+
+            if (query === myId || (getCurrentUsername() && query === getCurrentUsername())) {
+                tg.showAlert('Нельзя добавить самого себя!');
+                return;
+            }
+
+            try {
+                const { data: foundUsers, error } = await sb
+                    .from('users_stats')
+                    .select('*')
+                    .or('user_id.eq.' + query + ',username.eq.' + query);
+
+                if (error || !foundUsers || foundUsers.length === 0) {
+                    tg.showAlert('Пользователь не найден. Убедись, что друг хотя бы раз открывал это приложение!');
+                    return;
+                }
+
+                const targetFriend = foundUsers[0];
+                await sb.from('friends').insert({ user_id: myId, friend_id: targetFriend.user_id });
+                await sb.from('friends').insert({ user_id: targetFriend.user_id, friend_id: myId });
+
+                inp.value = '';
+                tg.showAlert('✅ Друг ' + (targetFriend.first_name || query) + ' добавлен!');
+                loadFriendsList();
+            } catch (e) {
+                tg.showAlert('Ошибка при поиске друга.');
             }
         }
 
@@ -291,7 +352,11 @@
 
         async function loadFriendsList() {
             const listBox = document.getElementById('friends-list');
-            if (myId === 'local_user') {
+            const myId = getCurrentUserId();
+            const idEl = document.getElementById('my-id-display');
+            if (idEl) idEl.innerText = myId;
+
+            if (!sb || myId === 'local_user') {
                 listBox.innerHTML = '<p class="sub" style="font-size: 13px;">Откройте приложение внутри Telegram, чтобы видеть друзей.</p>';
                 return;
             }
@@ -301,11 +366,11 @@
                 const { data: links } = await sb.from('friends').select('friend_id').eq('user_id', myId);
                 if (!links || links.length === 0) {
                     cachedFriends = [];
-                    listBox.innerHTML = '<p class="sub" style="font-size: 13px;">У тебя пока нет добавленных друзей. Нажми «Пригласить друга», чтобы соревноваться вместе!</p>';
+                    listBox.innerHTML = '<p class="sub" style="font-size: 13px;">У тебя пока нет добавленных друзей. Введи @username друга выше или отправь приглашение!</p>';
                     return;
                 }
 
-                const friendIds = links.map(l => l.friend_id);
+                const friendIds = [...new Set(links.map(l => l.friend_id))];
                 const { data: friendsData } = await sb.from('users_stats').select('*').in('user_id', friendIds);
                 cachedFriends = friendsData || [];
 
@@ -384,6 +449,7 @@
         }
 
         function renderDetailedComparison() {
+            const myName = getCurrentUserName();
             const myRus = userStats.rus || { solved: 0, correct: 0, topics: {} };
             const myAcc = myRus.solved > 0 ? Math.round((myRus.correct / myRus.solved) * 100) : 0;
             const myWeak = getWeakTopicsList(myRus.topics);
@@ -439,7 +505,7 @@
                 hint.style.color = 'var(--hint)';
                 hint.style.marginTop = '12px';
                 hint.style.textAlign = 'center';
-                hint.innerText = 'Пригласи друга, чтобы здесь появилось сравнение с ним!';
+                hint.innerText = 'Добавь друга по @username или ID, чтобы здесь появилось сравнение!';
                 cmpCard.appendChild(hint);
             }
 
@@ -470,7 +536,7 @@
 
         function inviteFriend() {
             const domain = 'https://t.' + 'me/';
-            const directLink = domain + 'testesterwbot/ege?startapp=' + myId;
+            const directLink = domain + 'testesterwbot/ege?startapp=' + getCurrentUserId();
             const inviteText = 'Привет! Готовлюсь к ЕГЭ в удобном тренажере прямо в Telegram. Заходи по ссылке, чтобы сравнивать нашу статистику!';
             const shareUrl = domain + 'share/url?url=' + encodeURIComponent(directLink) + '&text=' + encodeURIComponent(inviteText);
             tg.openTelegramLink(shareUrl);
@@ -709,5 +775,6 @@
             document.getElementById('menu').classList.remove('hidden');
         }
     </script>
+
 </body>
 </html>
