@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Тренажер ЕГЭ</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script async src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --bg: var(--tg-theme-bg-color, #ffffff);
@@ -185,12 +185,13 @@
         <button class="sec-btn" onclick="openStatsScreen()">📊 Статистика и друзья</button>
     </div>
     <script>
-        const tg = window.Telegram.WebApp;
+        const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : { expand: () => {}, showAlert: (m) => alert(m), openTelegramLink: (u) => window.open(u, '_blank'), initDataUnsafe: {} };
         tg.expand();
 
         const SUPABASE_URL = 'https://tdbodpjmaefkuaoouluk.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_3J7bMfrZbehHN6ii9a3Zcg_hKJhw1dO';
-        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
 
         const tgUser = tg.initDataUnsafe?.user;
         const myId = tgUser?.id ? String(tgUser.id) : 'local_user';
