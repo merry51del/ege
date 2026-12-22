@@ -88,10 +88,15 @@
             <div style="font-size: 13px; color: var(--hint);">Задания 1–26 (тестовая часть)</div>
         </div>
 
-        <div class="subj-card disabled" onclick="tg.showAlert('Раздел «Профильная математика» скоро появится!')">
+          <div class="subj-card" onclick="openSubject('math')">
+                        <div class="subj-header">
+                <span class="subj-title">📐 Математика (профиль)</span>
+                <span class="badge" id="math-count-badge">Загрузка...</span>
+            </div>
+
             <div class="subj-header">
                 <span class="subj-title">📐 Математика (профиль)</span>
-                <span class="badge soon">Скоро</span>
+                <span class="badge" id="math-count-badge">Загрузка...</span>
             </div>
             <div style="font-size: 13px; color: var(--hint);">Задания 1–12 (первая часть)</div>
         </div>
@@ -130,6 +135,15 @@
                 </div>
             </div>
             <div class="acc-bar"><div class="acc-fill" id="st-rus-bar"></div></div>
+        </div>
+                <div class="stat-card">
+            <div style="font-size: 17px; font-weight: 700;">📐 Математика (профиль)</div>
+            <div class="stat-grid">
+                <div><div class="stat-val" id="st-math-solved">0</div><div class="stat-lbl">Решено задач</div></div>
+                <div><div class="stat-val" id="st-math-correct" style="color: #34c759;">0</div><div class="stat-lbl">Верных ответов</div></div>
+                <div><div class="stat-val" id="st-math-acc">0%</div><div class="stat-lbl">Точность</div></div>
+            </div>
+            <div class="acc-bar"><div class="acc-fill" id="st-math-bar"></div></div>
         </div>
 
         <button class="main-btn" style="margin-top: 4px; margin-bottom: 12px;" onclick="openDetailedStats()">📈 Развёрнутая статистика</button>
@@ -196,7 +210,7 @@
             : { expand: () => {}, showAlert: (m) => alert(m), openTelegramLink: (u) => window.open(u, '_blank'), initDataUnsafe: {} };
         tg.expand();
 
-        const SUPABASE_URL = 'https://supabase.co';
+        const SUPABASE_URL = 'https://tdbodpjmaefkuaoouluk.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_3J7bMfrZbehHN6ii9a3Zcg_hKJhw1dO';
         const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
@@ -215,7 +229,10 @@
             return u?.username ? u.username.toLowerCase() : '';
         }
 
+        let BANKS = { rus: {}, math: {} };
         let BANK = {};
+        let MAX_TOPICS = 26;
+
         let qs = [];
         let idx = 0;
         let score = 0;
@@ -406,6 +423,13 @@
             document.getElementById('st-rus-correct').innerText = rus.correct;
             document.getElementById('st-rus-acc').innerText = acc + '%';
             document.getElementById('st-rus-bar').style.width = acc + '%';
+            const math = userStats.math || { solved: 0, correct: 0 };
+            const mathAcc = math.solved > 0 ? Math.round((math.correct / math.solved) * 100) : 0;
+            document.getElementById('st-math-solved').innerText = math.solved;
+            document.getElementById('st-math-correct').innerText = math.correct;
+            document.getElementById('st-math-acc').innerText = mathAcc + '%';
+            document.getElementById('st-math-bar').style.width = mathAcc + '%';
+
             loadFriendsList();
         }
 
@@ -548,30 +572,52 @@
             tg.openTelegramLink(shareUrl);
         }
 
-        fetch('tasks.json?v=' + Date.now())
-            .then(r => {
-                if (!r.ok) throw new Error('HTTP ' + r.status);
-                return r.json();
-            })
-            .then(d => {
-                BANK = d;
-                let total = Object.values(BANK).reduce((s, a) => s + a.length, 0);
-                document.getElementById('rus-count-badge').innerText = total + ' задач';
-                document.getElementById('stats').innerText = 'В базе ' + total + ' задач. Выбери номер:';
-                initCloudSync();
-                document.getElementById('load').classList.add('hidden');
-                document.getElementById('subjects-screen').classList.remove('hidden');
-            })
-            .catch(err => {
-                const loadEl = document.getElementById('load');
-                loadEl.innerText = '❌ Ошибка загрузки tasks.json (' + err.message + ').';
-            });
+               Promise.all([
+            fetch('tasks.json?v=' + Date.now()).then(r => r.json()),
+            fetch('math_tasks.json?v=' + Date.now()).then(r => r.ok ? r.json() : {})
+        ]).then(([rusData, mathData]) => {
+            BANKS.rus = rusData;
+            BANKS.math = mathData;
+            BANK = BANKS.rus;
 
-        function openSubject(subj) {
+            const rusTotal = Object.values(rusData).reduce((s, a) => s + a.length, 0);
+            const mathTotal = Object.values(mathData).reduce((s, a) => s + a.length, 0);
+
+            document.getElementById('rus-count-badge').innerText = rusTotal + ' задач';
+            document.getElementById('math-count-badge').innerText = mathTotal + ' задач';
+
+            initCloudSync();
+            document.getElementById('load').classList.add('hidden');
+            document.getElementById('subjects-screen').classList.remove('hidden');
+        }).catch(err => {
+            const loadEl = document.getElementById('load');
+            loadEl.innerText = '❌ Ошибка загрузки баз заданий (' + err.message + ').';
+        });
+
+
+            function openSubject(subj) {
             currentSubj = subj;
+            BANK = BANKS[subj] || {};
+            MAX_TOPICS = (subj === 'math') ? 12 : 26;
+
+            document.querySelector('#menu h1').innerText = (subj === 'math') ? '📐 Математика (профиль)' : '🇷🇺 Русский язык';
+            const total = Object.values(BANK).reduce((s, a) => s + a.length, 0);
+            document.getElementById('stats').innerText = 'В базе ' + total + ' задач. Выбери номер (1–' + MAX_TOPICS + '):';
+
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= MAX_TOPICS; i++) {
+                const b = document.createElement('button');
+                b.className = 'topic-btn';
+                b.innerText = '№ ' + i;
+                b.onclick = () => startTopic(i);
+                grid.appendChild(b);
+            }
+
             document.getElementById('subjects-screen').classList.add('hidden');
             document.getElementById('menu').classList.remove('hidden');
         }
+
 
         function openStatsScreen() {
             renderStatsScreen();
@@ -611,7 +657,7 @@
         function startRandom() {
             qs = [];
             for (let i = 0; i < 10; i++) {
-                let r = Math.floor(Math.random() * 26) + 1;
+                    let r = Math.floor(Math.random() * MAX_TOPICS) + 1;
                 let list = BANK[r] || [];
                 if (list.length) {
                     let q = list[Math.floor(Math.random() * list.length)];
@@ -663,7 +709,20 @@
             contentCard.style.fontWeight = '400';
             contentCard.style.lineHeight = '1.5';
             contentCard.style.overflowWrap = 'break-word';
-            contentCard.innerText = q.body || q.q;
+                        if (q.img) {
+                const imgEl = document.createElement('img');
+                imgEl.src = q.img + '?v=1';
+                imgEl.style.width = '100%';
+                imgEl.style.borderRadius = '10px';
+                imgEl.style.display = 'block';
+                if (q.body || q.q) imgEl.style.marginBottom = '10px';
+                contentCard.appendChild(imgEl);
+            }
+            if (q.body || q.q) {
+                const txtEl = document.createElement('div');
+                txtEl.innerText = q.body || q.q;
+                contentCard.appendChild(txtEl);
+            }
 
             qBox.append(taskCard, contentCard);
 
@@ -712,7 +771,7 @@
         function checkText(q) {
             if (done) return;
             const inp = document.getElementById('u-inp');
-            const val = inp.value.trim().toLowerCase().replace(/\s+/g, '');
+            const val = inp.value.trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
             if (!val) return;
             done = true; inp.disabled = true;
             document.getElementById('chk-btn').classList.add('hidden');
