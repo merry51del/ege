@@ -307,7 +307,7 @@
 
         function inviteFriend() {
             const domain = 'https://t.' + 'me/';
-            const directLink = domain + 'testesterwbot/app?startapp=' + myId;
+            const directLink = domain + 'testesterwbot/ege?startapp=' + myId;
             const inviteText = 'Привет! Готовлюсь к ЕГЭ в удобном тренажере прямо в Telegram. Заходи по ссылке, чтобы мы могли видеть статистику друг друга!';
             const shareUrl = domain + 'share/url?url=' + encodeURIComponent(directLink) + '&text=' + encodeURIComponent(inviteText);
             tg.openTelegramLink(shareUrl);
